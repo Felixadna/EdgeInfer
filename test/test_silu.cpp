@@ -10,7 +10,7 @@
 
 TEST(test_layer, forward_silu1) {
   using namespace kuiper_infer;
-  std::shared_ptr<Tensor<float>> input = std::make_shared<Tensor<float>>(320, 132, 322);
+  std::shared_ptr<Tensor<float>> input = std::make_shared<Tensor<float>>(32, 224, 512);
   input->Rand();
   std::vector<std::shared_ptr<Tensor<float>>> inputs;
   inputs.push_back(input);
@@ -32,7 +32,7 @@ TEST(test_layer, forward_silu1) {
 
 TEST(test_layer, forward_silu2) {
   using namespace kuiper_infer;
-  std::shared_ptr<Tensor<float>> input = std::make_shared<Tensor<float>>(32, 32, 4);
+  std::shared_ptr<Tensor<float>> input = std::make_shared<Tensor<float>>(1, 32, 128);
   input->Rand();
   std::vector<std::shared_ptr<Tensor<float>>> inputs;
   inputs.push_back(input);
