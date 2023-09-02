@@ -99,7 +99,7 @@ TEST(test_tensor, tensor_init5) {
 TEST(test_tensor, copy_construct1) {
   using namespace kuiper_infer;
   Tensor<float> f1(3, 224, 224);
-  f1.Rand();
+  f1.RandN();
   Tensor<float> f2(f1);
   ASSERT_EQ(f2.channels(), 3);
   ASSERT_EQ(f2.rows(), 224);
@@ -112,7 +112,7 @@ TEST(test_tensor, copy_construct2) {
   using namespace kuiper_infer;
   Tensor<float> f1(3, 2, 1);
   Tensor<float> f2(3, 224, 224);
-  f2.Rand();
+  f2.RandN();
   f1 = f2;
   ASSERT_EQ(f1.channels(), 3);
   ASSERT_EQ(f1.rows(), 224);
@@ -125,7 +125,7 @@ TEST(test_tensor, copy_construct3) {
   using namespace kuiper_infer;
   Tensor<float> f1(3, 2, 1);
   Tensor<float> f2(std::vector<uint32_t>{3, 224, 224});
-  f2.Rand();
+  f2.RandN();
   f1 = f2;
   ASSERT_EQ(f1.channels(), 3);
   ASSERT_EQ(f1.rows(), 224);
@@ -215,7 +215,7 @@ TEST(test_tensor, clone) {
 
   std::shared_ptr<Tensor<float>> f3 = std::make_shared<Tensor<float>>(3, 3, 3);
   ASSERT_EQ(f3->empty(), false);
-  f3->Rand();
+  f3->RandN();
 
   const auto& f4 = TensorClone(f3);
   assert(f4->data().memptr() != f3->data().memptr());
@@ -351,7 +351,7 @@ TEST(test_tensor, fill2_colmajor2) {
 
 TEST(test_tensor, create1) {
   using namespace kuiper_infer;
-  const std::shared_ptr<ftensor>& tensor_ptr = TensorCreate(3, 32, 32);
+  const std::shared_ptr<ftensor>& tensor_ptr = TensorCreate<float>(3, 32, 32);
   ASSERT_EQ(tensor_ptr->empty(), false);
   ASSERT_EQ(tensor_ptr->channels(), 3);
   ASSERT_EQ(tensor_ptr->rows(), 32);
@@ -360,7 +360,7 @@ TEST(test_tensor, create1) {
 
 TEST(test_tensor, create2) {
   using namespace kuiper_infer;
-  const std::shared_ptr<ftensor>& tensor_ptr = TensorCreate({3, 32, 32});
+  const std::shared_ptr<ftensor>& tensor_ptr = TensorCreate<float>({3, 32, 32});
   ASSERT_EQ(tensor_ptr->empty(), false);
   ASSERT_EQ(tensor_ptr->channels(), 3);
   ASSERT_EQ(tensor_ptr->rows(), 32);
@@ -369,8 +369,8 @@ TEST(test_tensor, create2) {
 
 TEST(test_tensor, tensor_broadcast1) {
   using namespace kuiper_infer;
-  const std::shared_ptr<ftensor>& tensor1 = TensorCreate({3, 1, 1});
-  const std::shared_ptr<ftensor>& tensor2 = TensorCreate({3, 32, 32});
+  const std::shared_ptr<ftensor>& tensor1 = TensorCreate<float>({3, 1, 1});
+  const std::shared_ptr<ftensor>& tensor2 = TensorCreate<float>({3, 32, 32});
 
   const auto& [tensor11, tensor21] = TensorBroadcast(tensor1, tensor2);
   ASSERT_EQ(tensor21->channels(), 3);
@@ -387,9 +387,9 @@ TEST(test_tensor, tensor_broadcast1) {
 
 TEST(test_tensor, tensor_broadcast2) {
   using namespace kuiper_infer;
-  const std::shared_ptr<ftensor>& tensor1 = TensorCreate({3, 32, 32});
-  const std::shared_ptr<ftensor>& tensor2 = TensorCreate({3, 1, 1});
-  tensor2->Rand();
+  const std::shared_ptr<ftensor>& tensor1 = TensorCreate<float>({3, 32, 32});
+  const std::shared_ptr<ftensor>& tensor2 = TensorCreate<float>({3, 1, 1});
+  tensor2->RandN();
 
   const auto& [tensor11, tensor21] = TensorBroadcast(tensor1, tensor2);
   ASSERT_EQ(tensor21->channels(), 3);
@@ -757,7 +757,7 @@ TEST(test_tensor, review2) {
   arma::fmat f2 =
       "1,2,3,4;"
       "5,6,7,8";
-  sftensor data = TensorCreate(2, 2, 4);
+  sftensor data = TensorCreate<float>(2, 2, 4);
   data->slice(0) = f1;
   data->slice(1) = f2;
   data->Reshape({16}, true);
@@ -776,7 +776,7 @@ TEST(test_tensor, review3) {
       "1,2,3,4;"
       "5,6,7,8";
 
-  sftensor data = TensorCreate(1, 2, 4);
+  sftensor data = TensorCreate<float>(1, 2, 4);
   data->slice(0) = f1;
   data->Reshape({4, 2}, true);
 
@@ -802,7 +802,7 @@ TEST(test_tensor, review4) {
       "9,10,11,12;"
       "13,14,15,16";
 
-  sftensor data = TensorCreate(2, 2, 4);
+  sftensor data = TensorCreate<float>(2, 2, 4);
   data->slice(0) = f1;
   data->slice(1) = f2;
   data->Reshape({4, 2, 2}, true);
@@ -831,7 +831,7 @@ TEST(test_tensor, reshape1) {
       "1,3;"
       "2,4";
 
-  sftensor data = TensorCreate(2, 2, 2);
+  sftensor data = TensorCreate<float>(2, 2, 2);
   data->slice(0) = f1;
   data->slice(1) = f2;
   data->Reshape({8});
@@ -854,7 +854,7 @@ TEST(test_tensor, reshape2) {
       "0,2;"
       "1,3";
 
-  sftensor data = TensorCreate(2, 2, 2);
+  sftensor data = TensorCreate<float>(2, 2, 2);
   data->slice(0) = f1;
   data->slice(1) = f2;
   data->Reshape({2, 4});
@@ -880,7 +880,7 @@ TEST(test_tensor, rand) {
   using namespace kuiper_infer;
   Tensor<float> tensor(3, 4, 5);
   tensor.Fill(99.f);
-  tensor.Rand();  // 0 ~ 1
+  tensor.RandN();  // 0 ~ 1
   for (int i = 0; i < tensor.size(); ++i) {
     ASSERT_NE(tensor.index(i), 99.f);
   }
@@ -964,7 +964,7 @@ TEST(test_tensor, is_same3) {
 
 TEST(test_tensor, tensor_padding1) {
   using namespace kuiper_infer;
-  sftensor tensor = TensorCreate(3, 4, 5);
+  sftensor tensor = TensorCreate<float>(3, 4, 5);
   ASSERT_EQ(tensor->channels(), 3);
   ASSERT_EQ(tensor->rows(), 4);
   ASSERT_EQ(tensor->cols(), 5);
@@ -999,7 +999,7 @@ TEST(test_tensor, tensor_values_row1) {
   for (uint32_t i = 0; i < size; ++i) {
     values_in.push_back(float(i));
   }
-  sftensor tensor = TensorCreate(3, 4, 5);
+  sftensor tensor = TensorCreate<float>(3, 4, 5);
   tensor->Fill(values_in);
   const auto& values_output = tensor->values(true);
   for (uint32_t i = 0; i < size; ++i) {
@@ -1014,7 +1014,7 @@ TEST(test_tensor, tensor_values_row2) {
   for (uint32_t i = 0; i < size; ++i) {
     values_in.push_back(float(i));
   }
-  sftensor tensor = TensorCreate(1, 60, 1);
+  sftensor tensor = TensorCreate<float>(1, 60, 1);
   tensor->Fill(values_in);
   const auto& values_output = tensor->values(true);
   for (uint32_t i = 0; i < size; ++i) {
@@ -1029,7 +1029,7 @@ TEST(test_tensor, tensor_values_col1) {
   for (uint32_t i = 0; i < size; ++i) {
     values_in.push_back(float(i));
   }
-  sftensor tensor = TensorCreate(1, 2, 2);
+  sftensor tensor = TensorCreate<float>(1, 2, 2);
   tensor->Fill(values_in);
   const auto& values_output = tensor->values(false);
   ASSERT_EQ(values_output.at(0), 0);
@@ -1040,21 +1040,21 @@ TEST(test_tensor, tensor_values_col1) {
 
 TEST(test_tensor, tensor_create1) {
   using namespace kuiper_infer;
-  sftensor tensor = TensorCreate(std::vector<uint32_t>{1, 2});
+  sftensor tensor = TensorCreate<float>(std::vector<uint32_t>{1, 2});
   ASSERT_EQ(tensor->raw_shapes().size(), 1);
   ASSERT_EQ(tensor->raw_shapes().at(0), 2);
 }
 
 TEST(test_tensor, tensor_create2) {
   using namespace kuiper_infer;
-  sftensor tensor = TensorCreate(std::vector<uint32_t>{3});
+  sftensor tensor = TensorCreate<float>(std::vector<uint32_t>{3});
   ASSERT_EQ(tensor->raw_shapes().size(), 1);
   ASSERT_EQ(tensor->raw_shapes().at(0), 3);
 }
 
 TEST(test_tensor, tensor_create3) {
   using namespace kuiper_infer;
-  sftensor tensor = TensorCreate(std::vector<uint32_t>{3, 12, 32});
+  sftensor tensor = TensorCreate<float>(std::vector<uint32_t>{3, 12, 32});
   ASSERT_EQ(tensor->raw_shapes().size(), 3);
   ASSERT_EQ(tensor->raw_shapes().at(0), 3);
   ASSERT_EQ(tensor->raw_shapes().at(1), 12);
