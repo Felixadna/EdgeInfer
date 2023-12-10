@@ -36,6 +36,7 @@ enum class ActivationType {
   kActivationSigmoid = 2,
   kActivationHardSwish = 3,
   kActivationHardSigmoid = 4,
+  kActivationRelu6 = 6,
 };
 
 using ActivationFunc = std::function<void(sftensor, sftensor)>;
