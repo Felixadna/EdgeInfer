@@ -13,6 +13,10 @@ endif()
 
 add_executable(edgeinfer_resnet_probe resnet_probe.cpp)
 target_compile_features(edgeinfer_resnet_probe PRIVATE cxx_std_17)
+option(EDGEINFER_RUNTIME_PROFILE "Allow writing runtime profiles with an EdgeInfer library" OFF)
+if(EDGEINFER_RUNTIME_PROFILE)
+    target_compile_definitions(edgeinfer_resnet_probe PRIVATE EDGEINFER_RUNTIME_PROFILE)
+endif()
 target_include_directories(edgeinfer_resnet_probe PRIVATE
     "${UPSTREAM_ROOT}/include"
     ${ARMADILLO_INCLUDE_DIRS}

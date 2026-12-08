@@ -16,6 +16,11 @@
 
 #include "runtime/runtime_ir.hpp"
 
+#ifdef EDGEINFER_RUNTIME_PROFILE
+#include <fstream>
+#include "profile_json.hpp"
+#endif
+
 namespace {
 using Clock = std::chrono::steady_clock;
 using kuiper_infer::RuntimeGraph;
@@ -77,11 +82,26 @@ int parse_count(const char* raw, int minimum) {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef EDGEINFER_RUNTIME_PROFILE
+    if (argc != 7 && argc != 8) {
+        std::cerr << "Usage: edgeinfer_resnet_probe param bin image forward|end_to_end warmups samples [trace.jsonl]\n";
+#else
     if (argc != 7) {
         std::cerr << "Usage: edgeinfer_resnet_probe param bin image forward|end_to_end warmups samples\n";
+#endif
         return 2;
     }
     try {
+#ifdef EDGEINFER_RUNTIME_PROFILE
+        const bool profile_enabled = argc == 8;
+        std::ofstream trace;
+        if (profile_enabled) {
+            trace.open(argv[7]);
+            if (!trace) {
+                throw std::runtime_error("Cannot open the profile trace output");
+            }
+        }
+#endif
         const std::string scope(argv[4]);
         if (scope != "forward" && scope != "end_to_end") {
             throw std::invalid_argument("Invalid timing scope");
@@ -106,8 +126,18 @@ int main(int argc, char** argv) {
                 inputs.front() = prepare_image(argv[3]);
                 graph.set_inputs("pnnx_input_0", inputs);
             }
+#ifdef EDGEINFER_RUNTIME_PROFILE
+            kuiper_infer::ForwardProfile profile;
+#endif
             const auto forward_start = Clock::now();
+#ifdef EDGEINFER_RUNTIME_PROFILE
+            if (profile_enabled) {
+                profile = graph.ForwardWithProfile();
+            } else
+#endif
+            {
             graph.Forward(false);
+            }
             const auto forward_end = Clock::now();
             const auto category = top_class(graph);
             const auto end = Clock::now();
@@ -115,6 +145,11 @@ int main(int argc, char** argv) {
             if (iteration < 0) {
                 continue;
             }
+#ifdef EDGEINFER_RUNTIME_PROFILE
+            if (profile_enabled) {
+                edgeinfer_bench::write_profile(trace, profile);
+            }
+#endif
             const double forward_ms = milliseconds(forward_start, forward_end);
             std::cout << scope << ',' << iteration << ',' << load_ms << ',';
             if (full_pipeline) {
@@ -125,6 +160,14 @@ int main(int argc, char** argv) {
             }
             std::cout << ',' << category << '\n';
         }
+#ifdef EDGEINFER_RUNTIME_PROFILE
+        if (profile_enabled) {
+            trace.close();
+            if (!trace) {
+                throw std::runtime_error("Cannot finish writing the profile trace");
+            }
+        }
+#endif
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 #include "layer/abstract/layer.hpp"
+#include "runtime/forward_profile.hpp"
 #include "runtime/pnnx/ir.h"
 #include "runtime/runtime_operand.hpp"
 #include "runtime_op.hpp"
@@ -139,7 +140,13 @@ class RuntimeGraph {
    */
   void Forward(bool debug = false);
 
+  // Executes the graph and returns timings and shapes for this call only.
+  [[nodiscard]] ForwardProfile ForwardWithProfile();
+
  private:
+  template <bool Profile>
+  void ForwardImpl(bool debug, ForwardProfile* profile);
+
   /**
    * @brief Initializes the graph
    *

@@ -9,3 +9,4 @@
 - 在同一实例验证 95 个 Tensor 用例和 5 个基线工具单测，采集三轮单卷积冒烟数据，校验并带回环境证据和原始日志。 [实测记录](../reports/M0_X86_BASELINE.md)
 - 明确每次 Forward 的采样边界，编写独立的节点和算子类型统计脚本。Windows 上的报告工具测试和基线脚本测试合计 7/7 通过。 [进度](PROGRESS.md) · [采样设计](DESIGN_DECISIONS.md)
 - 完整模型包通过 SHA-256、Git 对象和子模块提交检查。正式 M0 构建与 374 个 C++ 用例通过，采集三轮 ResNet18 Batch 1 的两种计时范围、上游单卷积和 Batch 8 的微基准，以及进程峰值 RSS。 [实测记录](../reports/M0_X86_BASELINE.md)
+- M1 增加独立的 `ForwardWithProfile()`，记录节点、算子类型、Shape 和整数纳秒时间，输出 JSON Lines 及汇总表。通过 375 个 C++ 用例和 7 个 Python 用例，完成上游、关闭和开启采样的同机对照。 [Profiler 实测](../reports/M1_RUNTIME_PROFILE.md)

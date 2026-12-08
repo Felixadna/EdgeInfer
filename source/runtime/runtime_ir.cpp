@@ -20,6 +20,7 @@
 // SOFTWARE.
 
 #include "runtime/runtime_ir.hpp"
+#include <chrono>
 #include <deque>
 #include <iostream>
 #include <memory>
@@ -143,7 +144,21 @@ StatusCode ExecuteLayer(const std::shared_ptr<Layer<T>>& layer, const std::strin
   return status;
 }
 
-void RuntimeGraph::Forward(bool debug) {
+void RuntimeGraph::Forward(bool debug) { ForwardImpl<false>(debug, nullptr); }
+
+ForwardProfile RuntimeGraph::ForwardWithProfile() {
+  ForwardProfile profile;
+  const auto start = std::chrono::steady_clock::now();
+  profile.layers.reserve(operators_.size());
+  ForwardImpl<true>(false, &profile);
+  profile.graph_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                         std::chrono::steady_clock::now() - start)
+                         .count();
+  return profile;
+}
+
+template <bool Profile>
+void RuntimeGraph::ForwardImpl(bool debug, ForwardProfile* profile) {
   // 检查当前的执行图是否已经初始化完毕
   if (graph_state_ < GraphState::Complete) {
     LOG(FATAL) << "Graph need be build!"
@@ -167,7 +182,27 @@ void RuntimeGraph::Forward(bool debug) {
         << "The layer corresponding to the op " << current_op->name
         << " is empty, indicating that it may not have been created.";
 
-    StatusCode status = ExecuteLayer(current_op->layer, current_op->name, current_op->type, debug);
+    StatusCode status;
+    if constexpr (Profile) {
+      const auto start = std::chrono::steady_clock::now();
+      status = current_op->layer->Forward();
+      const auto end = std::chrono::steady_clock::now();
+
+      LayerProfile sample;
+      sample.name = current_op->name;
+      sample.type = current_op->type;
+      sample.elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
+      sample.input_shapes.reserve(current_op->input_operands_seq.size());
+      for (const auto& operand : current_op->input_operands_seq) {
+        sample.input_shapes.push_back(operand->shapes);
+      }
+      if (current_op->output_operands) {
+        sample.output_shapes.push_back(current_op->output_operands->shapes);
+      }
+      profile->layers.push_back(std::move(sample));
+    } else {
+      status = ExecuteLayer(current_op->layer, current_op->name, current_op->type, debug);
+    }
     CHECK(status == StatusCode::kSuccess)
         << current_op->layer->layer_name()
         << " layer forward failed, error code: " << int32_t(status);
