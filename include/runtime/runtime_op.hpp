@@ -30,6 +30,7 @@
 #include <unordered_map>
 #include <vector>
 #include "runtime/pnnx/ir.h"
+#include "runtime/output_storage_plan.hpp"
 #include "runtime_attr.hpp"
 #include "runtime_operand.hpp"
 #include "runtime_parameter.hpp"
@@ -154,6 +155,10 @@ class RuntimeOperatorUtils<float> {
    */
   static void InitOperatorOutput(const std::vector<pnnx::Operator*>& pnnx_operators,
                                  const std::vector<std::shared_ptr<RuntimeOperator>>& operators);
+
+  static OutputStorageStats PlanOperatorOutput(
+      const std::vector<pnnx::Operator*>& pnnx_operators,
+      const std::vector<std::shared_ptr<RuntimeOperator>>& operators, OutputStorageMode mode);
 };
 
 }  // namespace kuiper_infer

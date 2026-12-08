@@ -21,6 +21,10 @@
 
 // Created by fss on 23-2-27.
 #include "runtime/runtime_op.hpp"
+#include <algorithm>
+#include <iterator>
+#include <limits>
+#include <unordered_map>
 #include "data/tensor_util.hpp"
 
 namespace kuiper_infer {
@@ -97,34 +101,38 @@ static void CheckAndReshapeTensor(sftensor& output_tensor,
   }
 }
 
+static std::vector<int32_t> GetOutputShape(const pnnx::Operator& op) {
+  if (op.outputs.empty()) {
+    return {};
+  }
+  CHECK_EQ(op.outputs.size(), 1U) << "Only one output per executable node is supported";
+  const auto* operand = op.outputs.front();
+  CHECK(operand != nullptr && !operand->shape.empty()) << "Missing output shape for " << op.name;
+  CHECK_EQ(operand->type, 1) << "Expected an FP32 output from " << op.name;
+  std::vector<int32_t> shape;
+  std::copy_if(operand->shape.begin(), operand->shape.end(), std::back_inserter(shape),
+               [](int32_t dim) { return dim > 0; });
+  CHECK(shape.size() >= 2 && shape.size() <= 4) << "Unsupported output rank for " << op.name;
+  return shape;
+}
+
 void RuntimeOperatorUtils<float>::InitOperatorOutput(
     const std::vector<pnnx::Operator*>& pnnx_operators,
     const std::vector<std::shared_ptr<RuntimeOperator>>& operators) {
   CHECK(!pnnx_operators.empty() && !operators.empty() && pnnx_operators.size() == operators.size());
   CHECK(pnnx_operators.size() == operators.size());
   for (uint32_t i = 0; i < pnnx_operators.size(); ++i) {
-    const std::vector<pnnx::Operand*> operands = pnnx_operators[i]->outputs;
-    if (operands.empty()) continue;
-    if (operands.size() > 1) {
-      LOG(FATAL) << "Only support one node one output yet!";
-    }
-
-    pnnx::Operand* operand = operands.front();
-    CHECK(operand != nullptr && !operand->shape.empty()) << "Operand output is null or empty!";
-    std::vector<int32_t> operand_shapes;
-    std::copy_if(operand->shape.begin(), operand->shape.end(), std::back_inserter(operand_shapes),
-                 [](int32_t dim) { return dim > 0; });
+    const auto& pnnx_op = *pnnx_operators[i];
+    const auto operand_shapes = GetOutputShape(pnnx_op);
+    if (operand_shapes.empty()) continue;
 
     const auto& runtime_op = operators[i];
     auto& output_tensors = runtime_op->output_operands;
-    CHECK((operand_shapes.size() == 2 || operand_shapes.size() == 4 || operand_shapes.size() == 3))
-        << "Unsupported shape sizes: " << operand_shapes.size();
 
     size_t operand_size =
         std::accumulate(operand_shapes.begin(), operand_shapes.end(), 1, std::multiplies());
 
     const int32_t batch = operand_shapes[0];
-    CHECK_EQ(operand->type, 1) << "The type of pnnx operand is not float32";
     if (!output_tensors) {
       bool has_found = false;
       for (uint32_t j = 0; j < i; ++j) {
@@ -167,7 +175,7 @@ void RuntimeOperatorUtils<float>::InitOperatorOutput(
           output_operand_datas.push_back(CreateTensor(operand_shapes));
         }
         runtime_op->output_operands =
-            std::make_shared<RuntimeOperand>(operand->name + "_output", operand_shapes,
+            std::make_shared<RuntimeOperand>(pnnx_op.outputs.front()->name + "_output", operand_shapes,
                                              output_operand_datas, RuntimeDataType::kTypeFloat32);
       }
     } else {
@@ -180,6 +188,88 @@ void RuntimeOperatorUtils<float>::InitOperatorOutput(
       }
     }
   }
+}
+
+OutputStorageStats RuntimeOperatorUtils<float>::PlanOperatorOutput(
+    const std::vector<pnnx::Operator*>& pnnx_operators,
+    const std::vector<std::shared_ptr<RuntimeOperator>>& operators, OutputStorageMode mode) {
+  struct Slot {
+    std::size_t last_use;
+    std::vector<sftensor> tensors;
+  };
+
+  std::unordered_map<std::string, const pnnx::Operator*> model_nodes;
+  model_nodes.reserve(pnnx_operators.size());
+  for (const auto* op : pnnx_operators) {
+    CHECK(op != nullptr);
+    CHECK(model_nodes.emplace(op->name, op).second) << "Duplicate model node " << op->name;
+  }
+
+  std::map<std::vector<int32_t>, std::vector<Slot>> slots_by_shape;
+  std::vector<std::size_t> born(operators.size() + 1);
+  std::vector<std::size_t> expired(operators.size() + 2);
+  OutputStorageStats stats;
+  for (std::size_t index = 0; index < operators.size(); ++index) {
+    const auto& op = operators[index];
+    const auto model_node = model_nodes.find(op->name);
+    CHECK(model_node != model_nodes.end()) << "Missing model node " << op->name;
+    const auto& pnnx_op = *model_node->second;
+    if (pnnx_op.type == "pnnx.Input" || pnnx_op.outputs.empty()) {
+      continue;  // Graph inputs are bound by set_inputs.
+    }
+
+    const auto shape = GetOutputShape(pnnx_op);
+    std::size_t bytes = sizeof(float);
+    for (const auto dim : shape) {
+      CHECK_LE(bytes, std::numeric_limits<std::size_t>::max() / dim);
+      bytes *= dim;
+    }
+    const auto start = index + 1;
+    CHECK_GE(op->end_time, op->start_time);
+    auto last_use = std::min(operators.size(), static_cast<std::size_t>(op->end_time));
+    for (const auto& entry : op->output_operators) {
+      if (entry.second->type == "pnnx.Output") {
+        last_use = operators.size();
+        break;
+      }
+    }
+    born[start] += bytes;
+    expired[last_use + 1] += bytes;
+    ++stats.planned_outputs;
+    stats.logical_output_bytes += bytes;
+
+    auto& slots = slots_by_shape[shape];
+    auto reusable = slots.end();
+    if (mode == OutputStorageMode::Reuse) {
+      reusable = std::find_if(slots.begin(), slots.end(),
+                              [start](const auto& slot) { return slot.last_use < start; });
+    }
+    if (reusable == slots.end()) {
+      std::vector<sftensor> tensors;
+      tensors.reserve(shape.front());
+      for (int32_t batch = 0; batch < shape.front(); ++batch) {
+        tensors.push_back(CreateTensor(shape));
+      }
+      slots.push_back({last_use, std::move(tensors)});
+      reusable = std::prev(slots.end());
+      ++stats.storage_slots;
+      stats.reserved_output_bytes += bytes;
+    } else {
+      reusable->last_use = last_use;
+      ++stats.reused_outputs;
+    }
+    op->output_operands = std::make_shared<RuntimeOperand>(pnnx_op.outputs.front()->name + "_output",
+                                                           shape, reusable->tensors,
+                                                           RuntimeDataType::kTypeFloat32);
+  }
+
+  std::size_t live_bytes = 0;
+  for (std::size_t step = 1; step < born.size(); ++step) {
+    live_bytes -= expired[step];
+    live_bytes += born[step];
+    stats.peak_live_output_bytes = std::max(stats.peak_live_output_bytes, live_bytes);
+  }
+  return stats;
 }
 
 }  // namespace kuiper_infer

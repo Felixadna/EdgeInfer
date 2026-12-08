@@ -103,6 +103,12 @@ class RuntimeGraph {
    */
   void Build();
 
+  // Configures output storage before the first successful Build.
+  void Build(OutputStorageMode mode);
+  [[nodiscard]] const OutputStorageStats& output_storage_stats() const noexcept {
+    return output_storage_stats_;
+  }
+
   /**
    * @brief Sets the path to the weights file
    *
@@ -282,6 +288,7 @@ class RuntimeGraph {
   std::vector<std::shared_ptr<RuntimeOperator>> input_ops_;
   std::vector<std::shared_ptr<RuntimeOperator>> output_ops_;
   std::vector<std::shared_ptr<RuntimeOperator>> operators_;
+  OutputStorageStats output_storage_stats_;
 };
 
 }  // namespace kuiper_infer

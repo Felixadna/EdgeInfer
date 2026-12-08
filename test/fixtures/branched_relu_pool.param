@@ -1,0 +1,6 @@
+7767517
+4 3
+pnnx.Input    pnnx_input_0   0 1 0 #0=(1,1,4,4)f32
+nn.MaxPool2d  a_pool         1 1 0 1 ceil_mode=False dilation=(1,1) kernel_size=(2,2) padding=(0,0) return_indices=False stride=(2,2) #0=(1,1,4,4)f32 #1=(1,1,2,2)f32
+nn.ReLU       z_relu         1 1 0 2 inplace=False #0=(1,1,4,4)f32 #2=(1,1,4,4)f32
+pnnx.Output   pnnx_output_0   2 0 1 2 #1=(1,1,2,2)f32 #2=(1,1,4,4)f32

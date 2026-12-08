@@ -98,7 +98,9 @@ bool RuntimeGraph::Init() {
   return true;
 }
 
-void RuntimeGraph::Build() {
+void RuntimeGraph::Build() { Build(OutputStorageMode::Reuse); }
+
+void RuntimeGraph::Build(OutputStorageMode mode) {
   if (graph_state_ == GraphState::Complete) {
     LOG(INFO) << "Model has been built already!";
     return;
@@ -121,7 +123,8 @@ void RuntimeGraph::Build() {
 
   // 初始化节点的输入和输出空间
   RuntimeOperatorUtils<float>::InitOperatorInput(operators_);
-  RuntimeOperatorUtils<float>::InitOperatorOutput(graph_->ops, operators_);
+  output_storage_stats_ =
+      RuntimeOperatorUtils<float>::PlanOperatorOutput(graph_->ops, operators_, mode);
 
   graph_state_ = GraphState::Complete;
   if (graph_ != nullptr) {
