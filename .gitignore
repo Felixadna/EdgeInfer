@@ -1,6 +1,9 @@
 
 cmake-build-release/
 
+/reports/runs/
+__pycache__/
+
 lib/
 
 cmake-build-debug/

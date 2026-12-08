@@ -1,3 +1,16 @@
+# EdgeInfer
+
+Lightweight inference engine and Runtime optimization for edge AI, based on KuiperInfer. 上游拓扑、Tensor、CPU 算子及原作者版权随 Git 历史保留。
+
+当前为 M0。固定上游与公开模型版本，增加独立采集入口，目标是在可复现基线上推进 Runtime、CPU Kernel 与 ARM64。Python 采集工具已在 Windows 验证，Linux C++ 构建和性能采集等待执行环境。
+
+- [当前进度](docs/PROGRESS.md)
+- [环境、构建与基线采集](docs/ENVIRONMENT.md)
+- [源码审计](docs/UPSTREAM_AUDIT.md) · [技术架构](docs/ARCHITECTURE.md)
+- [项目计划](docs/PROJECT_PLAN.md) · [贡献记录](docs/CONTRIBUTIONS.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+
+## KuiperInfer 上游说明
+
 # News：新课发布，《动手自制大模型推理框架》，全手写cuda算子，课程框架支持LLama2和3.x以及Qwen2.5模型
 
 Hi，各位朋友们好！我是 KuiperInfer 的作者。KuiperInfer 作为一门开源课程，迄今已经在 GitHub 上已斩获 2.5k star。
