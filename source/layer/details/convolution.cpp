@@ -22,7 +22,11 @@
 // Created by fss on 22-11-13.
 
 #include "convolution.hpp"
+#include <array>
+#include <cstdlib>
+#include <cstring>
 #include <glog/logging.h>
+#include <string_view>
 #include "layer/abstract/layer_factory.hpp"
 #include "utils/math/fmath.hpp"
 
@@ -78,6 +82,40 @@ void ConvolutionLayer::InitIm2ColWeight() {
     CHECK(kernel_matrix_arr_.size() == kernel_count)
         << "The number of kernel matrix and kernel_count do not match";
   }
+
+  const char* backend = std::getenv("EDGEINFER_CONV_KERNEL");
+  const std::string_view name = backend ? backend : "legacy";
+  use_packed_backend_ = name != "legacy";
+  custom_gemm_.reset();
+  packed_group_weights_.clear();
+  if (!use_packed_backend_) {
+    return;
+  }
+  if (name != "blas") {
+    constexpr std::array<std::pair<std::string_view, utils::GemmKernel>, 4> kernels = {{
+        {"reference", utils::GemmKernel::Reference}, {"contiguous", utils::GemmKernel::Contiguous},
+        {"blocked", utils::GemmKernel::Blocked}, {"avx2", utils::GemmKernel::Avx2},
+    }};
+    for (const auto& [key, kernel] : kernels) {
+      if (name == key) {
+        custom_gemm_ = kernel;
+        break;
+      }
+    }
+    CHECK(custom_gemm_.has_value()) << "Unknown EDGEINFER_CONV_KERNEL";
+  }
+
+  CHECK_EQ(kernel_count % groups_, 0U);
+  const uint32_t per_group = kernel_count / groups_;
+  const uint32_t depth = kernel_c * row_len;
+  packed_group_weights_.reserve(groups_);
+  for (uint32_t group = 0; group < groups_; ++group) {
+    auto& packed = packed_group_weights_.emplace_back(depth, per_group);
+    for (uint32_t col = 0; col < per_group; ++col) {
+      const auto& weights = kernel_matrix_arr_.at(group * per_group + col);
+      std::memcpy(packed.colptr(col), weights.memptr(), depth * sizeof(float));
+    }
+  }
 }
 
 void ConvolutionLayer::ComputeOutput(sftensor input, sftensor output_tensor, uint32_t kernel_h,
@@ -89,10 +127,43 @@ void ConvolutionLayer::ComputeOutput(sftensor input, sftensor output_tensor, uin
   const arma::fmat& input_matrix =
       ConvIm2Col(input, kernel_h, kernel_w, input_h, input_w, channels_per_group, output_h,
                  output_w, group, kernel_h * kernel_w, output_h * output_w);
+  if (use_packed_backend_) {
+    return ComputePackedOutput(input_matrix, output_tensor, group, kernel_count_group,
+                               output_h * output_w, is_1x1conv);
+  }
 #pragma omp parallel for
   for (uint32_t k = 0; k < kernel_count_group; ++k) {
     ConvGEMMBias(input_matrix, output_tensor, group, k, kernel_count_group, output_h, output_w,
                  is_1x1conv);
+  }
+}
+
+void ConvolutionLayer::ComputePackedOutput(const arma::fmat& input_matrix,
+                                           const sftensor& output_tensor, uint32_t group,
+                                           uint32_t kernels, uint32_t spatial,
+                                           bool input_is_spatial_major) const {
+  const auto& weights = packed_group_weights_.at(group);
+  arma::fmat out(output_tensor->matrix_raw_ptr(group * kernels), spatial, kernels, false, true);
+  if (custom_gemm_) {
+    if (input_is_spatial_major) {
+      utils::Gemm(input_matrix.memptr(), weights.memptr(), out.memptr(), spatial, kernels,
+                  weights.n_rows, *custom_gemm_);
+    } else {
+      const arma::fmat columns = input_matrix.t();
+      utils::Gemm(columns.memptr(), weights.memptr(), out.memptr(), spatial, kernels,
+                  weights.n_rows, *custom_gemm_);
+    }
+  } else if (input_is_spatial_major) {
+    out = input_matrix * weights;
+  } else {
+    out = input_matrix.t() * weights;
+  }
+
+  if (use_bias_) {
+    for (uint32_t col = 0; col < kernels; ++col) {
+      arma::fmat channel(out.colptr(col), spatial, 1, false, true);
+      AddBias(channel, group * kernels + col);
+    }
   }
 }
 
@@ -103,12 +174,13 @@ arma::fmat ConvolutionLayer::ConvIm2Col(sftensor input, uint32_t kernel_h, uint3
                                         uint32_t col_len) const {
   CHECK(input && !input->empty()) << "The input tensor of the im2col function cannot be empty.";
   const float padding_value = 0.f;
+  const uint32_t channels_offset = group * channels_per_group;
   if (Is1x1KernelNoPadding(kernel_h, kernel_w)) {
-    arma::fmat input_matrix(input->raw_ptr(), col_len, channels_per_group * row_len, false, true);
+    arma::fmat input_matrix(input->matrix_raw_ptr(channels_offset), col_len,
+                            channels_per_group * row_len, false, true);
     return input_matrix;
   }
 
-  const uint32_t channels_offset = group * channels_per_group;
   arma::fmat input_matrix(channels_per_group * row_len, col_len);
 #pragma omp parallel for
   for (uint32_t ic = 0; ic < channels_per_group; ++ic) {

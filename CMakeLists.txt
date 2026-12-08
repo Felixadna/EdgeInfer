@@ -47,6 +47,14 @@ aux_source_directory(./source/parser DIR_PARSER)
 aux_source_directory(./source/utils/time DIR_UTILS)
 aux_source_directory(./source/utils/math DIR_MATH)
 
+if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    set_property(SOURCE source/utils/math/gemm.cpp APPEND PROPERTY COMPILE_OPTIONS
+                 -fno-tree-vectorize -ffp-contract=off)
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
+        set_property(SOURCE source/utils/math/gemm.cpp APPEND PROPERTY COMPILE_OPTIONS -march=x86-64)
+    endif ()
+endif ()
+
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)

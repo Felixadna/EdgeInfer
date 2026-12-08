@@ -23,8 +23,10 @@
 
 #ifndef KUIPER_INFER_SOURCE_LAYER_CONVOLUTION_HPP_
 #define KUIPER_INFER_SOURCE_LAYER_CONVOLUTION_HPP_
+#include <optional>
 #include "base_convolution.hpp"
 #include "layer/abstract/param_layer.hpp"
+#include "utils/math/gemm.hpp"
 
 namespace kuiper_infer {
 
@@ -58,11 +60,19 @@ class ConvolutionLayer : public BaseConvolutionLayer {
                     uint32_t kernel_index, uint32_t kernel_count_group, uint32_t output_h,
                     uint32_t output_w, bool is_1x1conv_nopadding) const;
 
+  void ComputePackedOutput(const arma::fmat& input_matrix, const sftensor& output_tensor,
+                           uint32_t group, uint32_t kernels, uint32_t spatial,
+                           bool input_is_spatial_major) const;
+
   [[nodiscard]] arma::fmat ConvIm2Col(sftensor input, uint32_t kernel_h, uint32_t kernel_w,
                                       uint32_t input_h, uint32_t input_w,
                                       uint32_t channels_per_group, uint32_t output_h,
                                       uint32_t output_w, uint32_t group, uint32_t row_len,
                                       uint32_t col_len) const;
+
+  bool use_packed_backend_ = false;
+  std::optional<utils::GemmKernel> custom_gemm_;
+  std::vector<arma::fmat> packed_group_weights_;
 };
 
 }  // namespace kuiper_infer
