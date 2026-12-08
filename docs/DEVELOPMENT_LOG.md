@@ -5,4 +5,7 @@
 - 从公开 KuiperInfer 完整克隆，设置 `upstream`。检出固定 model_zoo 子模块，核对模型文件和 SHA-256。
 - 阅读 Tensor、Runtime、PNNX、Layer、Profiler、Conv2d、Linear、构建和测试。做了三份真实 PNNX 参数文件的静态拓扑复算，选定内存规划和 CPU Kernel 作为候选。
 - 新增基线运行脚本、批量 1 图像探针及采集脚本单元测试。上游编译从固定对象复制到每次实验的独立目录。
-- 在 Windows 核验可用工具、仓库指针和已有模型文件。Linux x86-64 构建、功能回归、RSS、真实延迟和算子结果等待执行环境。 [进度](PROGRESS.md) · [基线准备报告](../reports/M0_PREPARATION.md)
+- 在 Windows 核验可用工具、仓库指针和已有模型文件。通过 SSH 核验租用的 x86-64 Linux 实例，并通过 Git 对象同步固定源代码。安装 Ubuntu 构建依赖，构建上游 Release 和独立 C++ 探针。
+- 在同一实例验证 95 个 Tensor 用例和 5 个基线工具单测，采集三轮单卷积冒烟数据，校验并带回环境证据和原始日志。 [实测记录](../reports/M0_X86_BASELINE.md)
+- 明确每次 Forward 的采样边界，编写独立的节点和算子类型统计脚本。Windows 上的报告工具测试和基线脚本测试合计 7/7 通过。 [进度](PROGRESS.md) · [采样设计](DESIGN_DECISIONS.md)
+- 完整模型包通过 SHA-256、Git 对象和子模块提交检查。正式 M0 构建与 374 个 C++ 用例通过，采集三轮 ResNet18 Batch 1 的两种计时范围、上游单卷积和 Batch 8 的微基准，以及进程峰值 RSS。 [实测记录](../reports/M0_X86_BASELINE.md)
