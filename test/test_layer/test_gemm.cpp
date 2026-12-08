@@ -18,7 +18,7 @@ TEST(test_gemm, all_kernels_match_blas_with_block_and_vector_tails) {
   }
   const arma::fmat expected = left * right;
   constexpr std::array kernels{GemmKernel::Reference, GemmKernel::Contiguous,
-                               GemmKernel::Blocked, GemmKernel::Avx2};
+                               GemmKernel::Blocked, GemmKernel::Avx2, GemmKernel::Neon};
   for (const auto kernel : kernels) {
     SCOPED_TRACE(static_cast<int>(kernel));
     actual.fill(99.0F);

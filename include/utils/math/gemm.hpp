@@ -5,13 +5,14 @@
 
 namespace kuiper_infer::utils {
 
-enum class GemmKernel { Reference, Contiguous, Blocked, Avx2 };
+enum class GemmKernel { Reference, Contiguous, Blocked, Avx2, Neon };
 
 [[nodiscard]] bool Avx2FmaAvailable() noexcept;
+[[nodiscard]] bool NeonAvailable() noexcept;
 
 // Overwrites C with A * B in column-major storage. A, B and C may not overlap.
 // A is rows by depth, B is depth by cols, and C is rows by cols.
-// The Avx2 choice uses the blocked implementation when AVX2/FMA is unavailable.
+// A SIMD choice uses the blocked implementation when its ISA is unavailable.
 void Gemm(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
           std::size_t depth, GemmKernel kernel);
 

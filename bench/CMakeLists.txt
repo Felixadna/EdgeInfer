@@ -8,7 +8,7 @@ target_link_directories(bench_kuiper PUBLIC ${PROJECT_SOURCE_DIR}/lib)
 if(MSVC)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /O2")
 else()
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -fopenmp -march=native")
+    target_compile_options(bench_kuiper PRIVATE -O3)
 endif()
 
 target_link_directories(bench_kuiper PUBLIC ${PROJECT_SOURCE_DIR}/lib)

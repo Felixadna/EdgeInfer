@@ -25,7 +25,10 @@
 #include "simd.hpp"
 #include <glog/logging.h>
 #include <armadillo>
+#include <cmath>
+#ifdef __AVX2__
 #include "utils/math/fmath.hpp"
+#endif
 
 namespace kuiper_infer {
 
@@ -67,7 +70,7 @@ static void SigmoidSSE(sftensor input, sftensor output) {
   if (index < in_size) {
     while (index < in_size) {
       float value = input->index(index);
-      output->index(index) = 1 / (1.f + fmath::exp(-value));
+      output->index(index) = 1 / (1.f + std::exp(-value));
       index += 1;
     }
   }
@@ -77,7 +80,7 @@ static void ReluSSE(sftensor input, sftensor output) {
   CHECK(input != nullptr && output != nullptr) << "The input or output tensor is empty.";
   CHECK(!input->empty() && !output->empty()) << "The input or output tensor is empty.";
   CHECK(input->size() == output->size()) << "The input and output sizes are not equal.";
-  int64_t index;
+  int64_t index = 0;
   int64_t packet_size;
   int64_t size = static_cast<int64_t>(input->size());
   const float* in_ptr = input->raw_ptr();
@@ -117,7 +120,7 @@ static void Relu6SSE(sftensor input, sftensor output) {
   CHECK(input != nullptr && output != nullptr) << "The input or output tensor is empty.";
   CHECK(!input->empty() && !output->empty()) << "The input or output tensor is empty.";
   CHECK(input->size() == output->size()) << "The input and output sizes are not equal.";
-  int64_t index;
+  int64_t index = 0;
   int64_t packet_size;
   int64_t size = static_cast<int64_t>(input->size());
   const float* in_ptr = input->raw_ptr();
@@ -160,7 +163,7 @@ static void SiluSSE(sftensor input, sftensor output) {
   CHECK(input != nullptr && output != nullptr) << "The input or output tensor is empty.";
   CHECK(!input->empty() && !output->empty()) << "The input or output tensor is empty.";
   CHECK(input->size() == output->size()) << "The input and output sizes are not equal.";
-  int64_t index;
+  int64_t index = 0;
   int64_t packet_size;
   int64_t size = static_cast<int64_t>(input->size());
   const float* in_ptr = input->raw_ptr();
@@ -194,7 +197,7 @@ static void SiluSSE(sftensor input, sftensor output) {
   if (index < size) {
     while (index < size) {
       float value = input->index(index);
-      output->index(index) = value / (1.f + fmath::exp(-value));
+      output->index(index) = value / (1.f + std::exp(-value));
       index += 1;
     }
   }
@@ -205,7 +208,7 @@ static void HardSwishSSE(sftensor input, sftensor output) {
   CHECK(!input->empty() && !output->empty()) << "The input or output tensor is empty.";
   CHECK(input->size() == output->size()) << "The input and output sizes are not equal.";
 
-  int64_t index;
+  int64_t index = 0;
   float threshold = 3.f;
   int64_t packet_size;
   int64_t size = static_cast<int64_t>(input->size());
@@ -285,7 +288,7 @@ static void HardSigmoidSSE(sftensor input, sftensor output) {
   CHECK(!input->empty() && !output->empty()) << "The input or output tensor is empty.";
   CHECK(input->size() == output->size()) << "The input and output sizes are not equal.";
 
-  int64_t index;
+  int64_t index = 0;
   float threshold = 3.f;
   int64_t packet_size;
   int64_t size = static_cast<int64_t>(input->size());

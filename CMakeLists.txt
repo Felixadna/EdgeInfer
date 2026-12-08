@@ -56,7 +56,10 @@ if (CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif ()
 
 
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
+option(EDGEINFER_NATIVE_ARCH "Use the build machine's instruction set" ON)
+if (EDGEINFER_NATIVE_ARCH AND NOT CMAKE_CROSSCOMPILING AND NOT MSVC)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -march=native")
+endif ()
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${PROJECT_SOURCE_DIR}/lib)
 set(link_lib glog::glog)
 IF (!WIN32)

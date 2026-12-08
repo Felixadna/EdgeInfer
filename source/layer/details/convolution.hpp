@@ -46,6 +46,7 @@ class ConvolutionLayer : public BaseConvolutionLayer {
   bool Is1x1KernelNoPadding(uint32_t kernel_h, uint32_t kernel_w) const;
 
   void InitIm2ColWeight() override;
+  bool Im2ColWeightReady() const override;
 
   void ComputeOutput(sftensor input, sftensor output_tensor, uint32_t kernel_h, uint32_t kernel_w,
                      uint32_t kernel_count_group, uint32_t input_h, uint32_t input_w,

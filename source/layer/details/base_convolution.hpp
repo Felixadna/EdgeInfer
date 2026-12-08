@@ -65,6 +65,7 @@ class BaseConvolutionLayer : public ParamLayer {
   virtual void InitIm2ColWeight();
 
  protected:
+  virtual bool Im2ColWeightReady() const;
   void AddBias(arma::fmat& output, uint32_t bias_index) const;
 
  protected:

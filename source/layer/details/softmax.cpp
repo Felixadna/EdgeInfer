@@ -23,10 +23,13 @@
 
 #include "softmax.hpp"
 #include <glog/logging.h>
+#include <cmath>
 #include <numeric>
 #include "data/tensor_util.hpp"
 #include "layer/abstract/layer_factory.hpp"
+#ifdef __AVX2__
 #include "utils/math/fmath.hpp"
+#endif
 namespace kuiper_infer {
 
 SoftmaxLayer::SoftmaxLayer(int32_t dim) : NonParamLayer("Softmax"), softmax_dim_(dim) {}
@@ -108,7 +111,7 @@ StatusCode SoftmaxLayer::Forward(const std::vector<std::shared_ptr<Tensor<float>
         output_ptr = output->raw_ptr(index);
         for (; index < size; ++index) {
           float cur_value = *input_ptr;
-          float exp_sub_value = fmath::exp(cur_value - max_value);
+          float exp_sub_value = std::exp(cur_value - max_value);
           *output_ptr = exp_sub_value;
           sum_value += exp_sub_value;
 
@@ -194,15 +197,16 @@ StatusCode SoftmaxLayer::Forward(const std::vector<std::shared_ptr<Tensor<float>
 #endif
           for (; axis_size < axis_sizes; ++axis_size) {
             float cur_value = tmp_storage.at(axis_size);
-            float exp_sub_value = fmath::exp(cur_value - max_value);
+            float exp_sub_value = std::exp(cur_value - max_value);
             sum_value += exp_sub_value;
             tmp_storage.at(axis_size) = exp_sub_value;
           }
 
+          axis_size = 0;
 #ifdef __AVX2__
           tmp_storage_ptr = tmp_storage.data();
           sum_vec = _mm256_set1_ps(sum_value);
-          for (axis_size = 0; axis_size <= axis_sizes - packet_size; axis_size += packet_size) {
+          for (; axis_size <= axis_sizes - packet_size; axis_size += packet_size) {
             __m256 p = _mm256_loadu_ps(tmp_storage_ptr);
             __m256 div_value = _mm256_div_ps(p, sum_vec);
             _mm256_storeu_ps(tmp_storage_ptr, div_value);

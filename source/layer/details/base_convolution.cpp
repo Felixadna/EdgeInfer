@@ -79,6 +79,10 @@ BaseConvolutionLayer::BaseConvolutionLayer(ConvType conv_type, uint32_t output_c
 
 void BaseConvolutionLayer::InitIm2ColWeight() {}
 
+bool BaseConvolutionLayer::Im2ColWeightReady() const {
+  return kernel_matrix_arr_.size() == weights_.size();
+}
+
 void BaseConvolutionLayer::AddBias(arma::fmat& output, uint32_t bias_index) const {
   if (!this->bias_.empty() && this->use_bias_) {
     std::shared_ptr<Tensor<float>> bias;
@@ -104,7 +108,7 @@ StatusCode BaseConvolutionLayer::Forward(const std::vector<std::shared_ptr<Tenso
   const uint32_t kernel_w = this->weights_.at(0)->cols();
   const uint32_t kernel_channel = this->weights_.at(0)->channels();
 
-  if (kernel_matrix_arr_.size() != kernel_count) {
+  if (!Im2ColWeightReady()) {
     InitIm2ColWeight();
   }
   const uint32_t batch_size = inputs.size();

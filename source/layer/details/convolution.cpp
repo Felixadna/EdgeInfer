@@ -28,7 +28,6 @@
 #include <glog/logging.h>
 #include <string_view>
 #include "layer/abstract/layer_factory.hpp"
-#include "utils/math/fmath.hpp"
 
 namespace kuiper_infer {
 
@@ -40,6 +39,13 @@ bool ConvolutionLayer::Is1x1KernelNoPadding(uint32_t kernel_h, uint32_t kernel_w
     }
   }
   return false;
+}
+
+static void CopyKernel(const ftensor& kernel, uint32_t plane, float* destination) {
+  for (uint32_t channel = 0; channel < kernel.channels(); ++channel) {
+    std::memcpy(destination + plane * channel, kernel.matrix_raw_ptr(channel),
+                plane * sizeof(float));
+  }
 }
 
 void ConvolutionLayer::InitIm2ColWeight() {
@@ -59,42 +65,28 @@ void ConvolutionLayer::InitIm2ColWeight() {
     CHECK(kernel->channels() == kernel_c);
   }
 
-  kernel_matrix_arr_.resize(kernel_count);
-  for (uint32_t k = 0; k < kernel_count; ++k) {
-    arma::fmat kernel_matrix_c;
-    if (Is1x1KernelNoPadding(kernel_h, kernel_w)) {
-      kernel_matrix_c = arma::fmat(row_len * kernel_c, 1);
-    } else {
-      kernel_matrix_c = arma::fmat(1, row_len * kernel_c);
-    }
-    const std::shared_ptr<Tensor<float>>& kernel = this->weights_.at(k);
-    for (uint32_t ic = 0; ic < kernel->channels(); ++ic) {
-      memcpy(kernel_matrix_c.memptr() + row_len * ic, kernel->matrix_raw_ptr(ic),
-             row_len * sizeof(float));
-    }
-    kernel_matrix_arr_.at(k) = kernel_matrix_c;
-  }
-
-  if (groups_ == 1) {
-    CHECK(kernel_matrix_arr_.size() == kernel_count / groups_)
-        << "The number of kernel matrix and kernel_count_group do not match";
-  } else {
-    CHECK(kernel_matrix_arr_.size() == kernel_count)
-        << "The number of kernel matrix and kernel_count do not match";
-  }
-
+  const uint32_t depth = kernel_c * row_len;
   const char* backend = std::getenv("EDGEINFER_CONV_KERNEL");
   const std::string_view name = backend ? backend : "legacy";
   use_packed_backend_ = name != "legacy";
   custom_gemm_.reset();
+  kernel_matrix_arr_.clear();
   packed_group_weights_.clear();
   if (!use_packed_backend_) {
+    const bool one_by_one = Is1x1KernelNoPadding(kernel_h, kernel_w);
+    kernel_matrix_arr_.reserve(kernel_count);
+    for (const auto& kernel : weights_) {
+      auto& matrix = kernel_matrix_arr_.emplace_back(one_by_one ? depth : 1,
+                                                      one_by_one ? 1 : depth);
+      CopyKernel(*kernel, row_len, matrix.memptr());
+    }
     return;
   }
   if (name != "blas") {
-    constexpr std::array<std::pair<std::string_view, utils::GemmKernel>, 4> kernels = {{
+    constexpr std::array<std::pair<std::string_view, utils::GemmKernel>, 5> kernels = {{
         {"reference", utils::GemmKernel::Reference}, {"contiguous", utils::GemmKernel::Contiguous},
         {"blocked", utils::GemmKernel::Blocked}, {"avx2", utils::GemmKernel::Avx2},
+        {"neon", utils::GemmKernel::Neon},
     }};
     for (const auto& [key, kernel] : kernels) {
       if (name == key) {
@@ -107,15 +99,18 @@ void ConvolutionLayer::InitIm2ColWeight() {
 
   CHECK_EQ(kernel_count % groups_, 0U);
   const uint32_t per_group = kernel_count / groups_;
-  const uint32_t depth = kernel_c * row_len;
   packed_group_weights_.reserve(groups_);
   for (uint32_t group = 0; group < groups_; ++group) {
     auto& packed = packed_group_weights_.emplace_back(depth, per_group);
     for (uint32_t col = 0; col < per_group; ++col) {
-      const auto& weights = kernel_matrix_arr_.at(group * per_group + col);
-      std::memcpy(packed.colptr(col), weights.memptr(), depth * sizeof(float));
+      CopyKernel(*weights_.at(group * per_group + col), row_len, packed.colptr(col));
     }
   }
+}
+
+bool ConvolutionLayer::Im2ColWeightReady() const {
+  return use_packed_backend_ ? packed_group_weights_.size() == groups_
+                            : BaseConvolutionLayer::Im2ColWeightReady();
 }
 
 void ConvolutionLayer::ComputeOutput(sftensor input, sftensor output_tensor, uint32_t kernel_h,

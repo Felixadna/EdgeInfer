@@ -7,6 +7,10 @@
 #include <immintrin.h>
 #define EDGEINFER_HAS_TARGET_AVX2 1
 #endif
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#define EDGEINFER_HAS_NEON 1
+#endif
 
 namespace kuiper_infer::utils {
 namespace {
@@ -63,6 +67,15 @@ void Blocked(const float* a, const float* b, float* c, std::size_t rows, std::si
   }
 }
 
+[[maybe_unused]] float DotRow(const float* a_row, const float* b_col, std::size_t rows,
+                              std::size_t depth) {
+  float result = 0.0F;
+  for (std::size_t k = 0; k < depth; ++k) {
+    result += a_row[k * rows] * b_col[k];
+  }
+  return result;
+}
+
 #ifdef EDGEINFER_HAS_TARGET_AVX2
 __attribute__((target("avx2,fma")))
 void Avx2(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
@@ -88,11 +101,37 @@ void Avx2(const float* a, const float* b, float* c, std::size_t rows, std::size_
     }
     for (std::size_t j = 0; j < width; ++j) {
       for (std::size_t tail = row; tail < rows; ++tail) {
-        float sum = 0.0F;
-        for (std::size_t k = 0; k < depth; ++k) {
-          sum += a[k * rows + tail] * b[(col + j) * depth + k];
+        c[(col + j) * rows + tail] = DotRow(a + tail, b + (col + j) * depth, rows, depth);
+      }
+    }
+  }
+}
+#endif
+
+#ifdef EDGEINFER_HAS_NEON
+void Neon(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
+          std::size_t depth) {
+  constexpr std::size_t kVector = 4;
+  constexpr std::size_t kColTile = 4;
+  for (std::size_t col = 0; col < cols; col += kColTile) {
+    const auto width = std::min(kColTile, cols - col);
+    std::size_t row = 0;
+    for (; rows - row >= kVector; row += kVector) {
+      float32x4_t sums[kColTile] = {vdupq_n_f32(0), vdupq_n_f32(0),
+                                   vdupq_n_f32(0), vdupq_n_f32(0)};
+      for (std::size_t k = 0; k < depth; ++k) {
+        const auto av = vld1q_f32(a + k * rows + row);
+        for (std::size_t j = 0; j < width; ++j) {
+          sums[j] = vfmaq_n_f32(sums[j], av, b[(col + j) * depth + k]);
         }
-        c[(col + j) * rows + tail] = sum;
+      }
+      for (std::size_t j = 0; j < width; ++j) {
+        vst1q_f32(c + (col + j) * rows + row, sums[j]);
+      }
+    }
+    for (std::size_t j = 0; j < width; ++j) {
+      for (std::size_t tail = row; tail < rows; ++tail) {
+        c[(col + j) * rows + tail] = DotRow(a + tail, b + (col + j) * depth, rows, depth);
       }
     }
   }
@@ -109,9 +148,21 @@ bool Avx2FmaAvailable() noexcept {
 #endif
 }
 
+bool NeonAvailable() noexcept {
+#ifdef EDGEINFER_HAS_NEON
+  return true;
+#else
+  return false;
+#endif
+}
+
 void Gemm(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
           std::size_t depth, GemmKernel kernel) {
   if (rows == 0 || cols == 0) {
+    return;
+  }
+  if (depth == 0) {
+    std::fill_n(c, rows * cols, 0.0F);
     return;
   }
   switch (kernel) {
@@ -125,7 +176,13 @@ void Gemm(const float* a, const float* b, float* c, std::size_t rows, std::size_
         return Avx2(a, b, c, rows, cols, depth);
       }
 #endif
-      [[fallthrough]];
+      return Blocked(a, b, c, rows, cols, depth);
+    case GemmKernel::Neon:
+#ifdef EDGEINFER_HAS_NEON
+      return Neon(a, b, c, rows, cols, depth);
+#else
+      return Blocked(a, b, c, rows, cols, depth);
+#endif
     case GemmKernel::Blocked:
       return Blocked(a, b, c, rows, cols, depth);
   }

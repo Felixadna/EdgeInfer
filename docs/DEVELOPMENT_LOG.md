@@ -11,3 +11,5 @@
 - 完整模型包通过 SHA-256、Git 对象和子模块提交检查。正式 M0 构建与 374 个 C++ 用例通过，采集三轮 ResNet18 Batch 1 的两种计时范围、上游单卷积和 Batch 8 的微基准，以及进程峰值 RSS。 [实测记录](../reports/M0_X86_BASELINE.md)
 - M1 增加独立的 `ForwardWithProfile()`，记录节点、算子类型、Shape 和整数纳秒时间，输出 JSON Lines 及汇总表。通过 375 个 C++ 用例和 7 个 Python 用例，完成上游、关闭和开启采样的同机对照。 [Profiler 实测](../reports/M1_RUNTIME_PROFILE.md)
 - M2 按原始模型节点身份绑定输出，根据实际执行顺序计算缓冲区最后使用点。双分支图正确返回两路结果。独立与复用模式通过全量回归和五轮对照，ResNet18 在两种输入下的完整输出一致。 [存储规划实测](../reports/M2_OUTPUT_STORAGE.md)
+- M3 对照朴素、连续访问、分块、AVX2/FMA 和 OpenBLAS 的同形状 GEMM。在实际 Conv2d 中加入组内权重矩阵和可选后端，修复分组 1×1 的输入偏移。根据峰值 RSS 去除重复权重缓存，重新验证全量测试和三轮推理。 [卷积实测](../reports/M3_CONVOLUTION_KERNELS.md)
+- M4 在 AArch64 交叉编译产物中验证 NEON 和 FP32 尾部。在关闭本机构建指令的 x86-64 路径复现并修复标量 Softmax 归一化和激活数值问题，重新通过 380 项回归。原生 ARM64 验收待设备。 [兼容性记录](../reports/M4_ARM64_COMPATIBILITY.md)
