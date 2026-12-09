@@ -59,3 +59,10 @@ done
 taskset -c "$cpu" python3 benchmarks/evaluate_int8_linear.py \
   "$out/probe/edgeinfer_resnet_probe" "$param" "$weights" "$manifest" "$out/accuracy/raw" \
   > "$out/accuracy.json"
+
+demo_param="$src/tmp/resnet/demo/resnet18_batch1.pnnx.param"
+demo_weights="$src/tmp/resnet/demo/resnet18_batch1.pnnx.bin"
+sha256sum "$demo_param" "$demo_weights" > "$out/demo-model.sha256"
+taskset -c "$cpu" python3 benchmarks/evaluate_int8_linear.py \
+  "$out/probe/edgeinfer_resnet_probe" "$demo_param" "$demo_weights" "$manifest" \
+  "$out/accuracy-demo/raw" > "$out/accuracy-demo.json"

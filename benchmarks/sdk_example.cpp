@@ -12,10 +12,6 @@ int main(int argc, char** argv) {
   }
   using namespace kuiper_infer;
   RuntimeGraph session(argv[1], argv[2]);
-  if (!session.Init()) {
-    std::cerr << "Unable to read the model files\n";
-    return EXIT_FAILURE;
-  }
   session.Build();
   auto input = std::make_shared<ftensor>(3, 224, 224);
   input->Fill(1.0F);
