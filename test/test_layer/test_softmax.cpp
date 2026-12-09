@@ -163,11 +163,6 @@ TEST(test_layer, forward_softmax_dim2) {
 }
 
 void softmax1(float* x, int size) {
-  float* y = new float[size];
-  for (int i = 0; i < size; ++i) {
-    y[i] = x[i];
-  }
-
   float max_val = x[0];
   for (int i = 1; i < size; i++) {
     if (x[i] > max_val) {

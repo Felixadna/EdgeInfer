@@ -149,19 +149,18 @@ TEST(test_runtime, runtime_graph_input_init3) {
 
 TEST(test_runtime, runtime_graph_output_init1) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 3, 32, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -181,7 +180,7 @@ TEST(test_runtime, runtime_graph_output_init1) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -203,19 +202,18 @@ TEST(test_runtime, runtime_graph_output_init1) {
 
 TEST(test_runtime, runtime_graph_output_init2) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 64};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -234,7 +232,7 @@ TEST(test_runtime, runtime_graph_output_init2) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -254,19 +252,18 @@ TEST(test_runtime, runtime_graph_output_init2) {
 
 TEST(test_runtime, runtime_graph_output_init3) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 32, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -285,7 +282,7 @@ TEST(test_runtime, runtime_graph_output_init3) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -306,19 +303,18 @@ TEST(test_runtime, runtime_graph_output_init3) {
 
 TEST(test_runtime, runtime_graph_output_init6) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{2, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -336,7 +332,7 @@ TEST(test_runtime, runtime_graph_output_init6) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -356,19 +352,18 @@ TEST(test_runtime, runtime_graph_output_init6) {
 
 TEST(test_runtime, runtime_graph_output_init4) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 32, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -387,7 +382,7 @@ TEST(test_runtime, runtime_graph_output_init4) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -408,19 +403,18 @@ TEST(test_runtime, runtime_graph_output_init4) {
 
 TEST(test_runtime, runtime_graph_output_init7) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 3, 31, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -440,7 +434,7 @@ TEST(test_runtime, runtime_graph_output_init7) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -462,19 +456,18 @@ TEST(test_runtime, runtime_graph_output_init7) {
 
 TEST(test_runtime, runtime_graph_output_init8) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{8, 363};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -492,7 +485,7 @@ TEST(test_runtime, runtime_graph_output_init8) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -512,19 +505,18 @@ TEST(test_runtime, runtime_graph_output_init8) {
 
 TEST(test_runtime, runtime_graph_output_init9) {
   using namespace kuiper_infer;
-  std::vector<pnnx::Operator*> pnnx_operators;
+  pnnx::Graph graph;
   std::vector<std::shared_ptr<RuntimeOperator>> run_ops;
   for (int i = 0; i < 4; ++i) {
-    pnnx::Operator* pnnx_op = new pnnx::Operator;
-    pnnx::Operand* pnnx_number = new pnnx::Operand;
+    auto* pnnx_op = graph.new_operator("", std::to_string(i));
+    auto* pnnx_number = graph.new_operand(std::to_string(i));
     pnnx_number->type = 1;
     pnnx_number->shape = std::vector<int>{7, 31, 32};
     pnnx_op->outputs.push_back(pnnx_number);
-    pnnx_operators.push_back(pnnx_op);
     run_ops.push_back(std::make_shared<RuntimeOperator>());
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
@@ -543,7 +535,7 @@ TEST(test_runtime, runtime_graph_output_init9) {
     }
   }
 
-  RuntimeOperatorUtils<float>::InitOperatorOutput(pnnx_operators, run_ops);
+  RuntimeOperatorUtils<float>::InitOperatorOutput(graph.ops, run_ops);
 
   for (const auto& run_op : run_ops) {
     const auto& output_datas = run_op->output_operands;
