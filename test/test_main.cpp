@@ -22,6 +22,9 @@
 // Created by fss on 22-11-17.
 #include <glog/logging.h>
 #include <gtest/gtest.h>
+#ifdef EDGEINFER_HAS_OMP_RESOURCE_PAUSE
+#include <omp.h>
+#endif
 
 int main(int argc, char* argv[]) {
   testing::InitGoogleTest(&argc, argv);
@@ -30,5 +33,10 @@ int main(int argc, char* argv[]) {
   FLAGS_alsologtostderr = true;
 
   LOG(INFO) << "Start test...\n";
-  return RUN_ALL_TESTS();
+  const int result = RUN_ALL_TESTS();
+#ifdef EDGEINFER_HAS_OMP_RESOURCE_PAUSE
+  // Release the runtime's worker resources before exit-time leak checks.
+  omp_pause_resource_all(omp_pause_hard);
+#endif
+  return result;
 }

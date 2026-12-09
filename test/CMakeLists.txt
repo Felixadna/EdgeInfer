@@ -22,6 +22,16 @@ target_link_libraries(test_kuiper ${link_lib} ${link_math_lib})
 target_link_directories(test_kuiper PUBLIC ${PROJECT_SOURCE_DIR}/lib)
 target_link_libraries(test_kuiper kuiper)
 
+include(CheckCXXSymbolExists)
+include(CMakePushCheckState)
+cmake_push_check_state(RESET)
+set(CMAKE_REQUIRED_LIBRARIES OpenMP::OpenMP_CXX)
+check_cxx_symbol_exists(omp_pause_resource_all "omp.h" EDGEINFER_HAS_OMP_RESOURCE_PAUSE)
+cmake_pop_check_state()
+if (EDGEINFER_HAS_OMP_RESOURCE_PAUSE)
+    target_compile_definitions(test_kuiper PRIVATE EDGEINFER_HAS_OMP_RESOURCE_PAUSE)
+endif ()
+
 if (MSVC)
     add_custom_command(TARGET test_kuiper POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
