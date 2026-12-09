@@ -21,12 +21,15 @@ cmake -S . -B "$out/build" -DCMAKE_BUILD_TYPE=Release -DDEVELOPMENT=ON -DBUILD_D
 cmake --build "$out/build" --parallel "$jobs" > "$out/build.log" 2>&1
 file "$out/build/test/test_kuiper" "$src/lib/libkuiper.so" > "$out/elf.txt"
 cp "$out/build/compile_commands.json" "$out/compile_commands.json"
+test_failed=0
 for backend in legacy blas avx2 neon; do
   rc=0
   EDGEINFER_CONV_KERNEL="$backend" "$out/build/test/test_kuiper" \
     "--gtest_output=xml:$out/$backend.xml" > "$out/$backend.log" 2>&1 || rc=$?
   printf '%s\n' "$rc" > "$out/$backend.exit"
+  if (( rc != 0 )); then test_failed=1; fi
 done
+if (( test_failed != 0 )); then exit "$test_failed"; fi
 
 cmake -S benchmarks/baseline -B "$out/probe" -DUPSTREAM_ROOT="$src" -DCMAKE_BUILD_TYPE=Release \
   -DEDGEINFER_RUNTIME_PROFILE=ON > "$out/probe-configure.log" 2>&1
