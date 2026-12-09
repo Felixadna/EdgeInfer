@@ -9,6 +9,10 @@
 #endif
 #if defined(__aarch64__) && defined(__ARM_NEON)
 #include <arm_neon.h>
+#if defined(__linux__)
+#include <asm/hwcap.h>
+#include <sys/auxv.h>
+#endif
 #define EDGEINFER_HAS_NEON 1
 #endif
 
@@ -113,17 +117,28 @@ void Neon(const float* a, const float* b, float* c, std::size_t rows, std::size_
           std::size_t depth) {
   constexpr std::size_t kVector = 4;
   constexpr std::size_t kColTile = 4;
+  // Keep long dot products from accumulating every FMA into a single FP32 sum.
+  constexpr std::size_t kDepthChunk = 64;
   for (std::size_t col = 0; col < cols; col += kColTile) {
     const auto width = std::min(kColTile, cols - col);
     std::size_t row = 0;
     for (; rows - row >= kVector; row += kVector) {
       float32x4_t sums[kColTile] = {vdupq_n_f32(0), vdupq_n_f32(0),
                                    vdupq_n_f32(0), vdupq_n_f32(0)};
-      for (std::size_t k = 0; k < depth; ++k) {
-        const auto av = vld1q_f32(a + k * rows + row);
-        for (std::size_t j = 0; j < width; ++j) {
-          sums[j] = vfmaq_n_f32(sums[j], av, b[(col + j) * depth + k]);
+      for (std::size_t begin = 0; begin < depth;) {
+        const std::size_t end = begin + std::min(kDepthChunk, depth - begin);
+        float32x4_t partial[kColTile] = {vdupq_n_f32(0), vdupq_n_f32(0),
+                                        vdupq_n_f32(0), vdupq_n_f32(0)};
+        for (std::size_t k = begin; k < end; ++k) {
+          const auto av = vld1q_f32(a + k * rows + row);
+          for (std::size_t j = 0; j < width; ++j) {
+            partial[j] = vfmaq_n_f32(partial[j], av, b[(col + j) * depth + k]);
+          }
         }
+        for (std::size_t j = 0; j < width; ++j) {
+          sums[j] = vaddq_f32(sums[j], partial[j]);
+        }
+        begin = end;
       }
       for (std::size_t j = 0; j < width; ++j) {
         vst1q_f32(c + (col + j) * rows + row, sums[j]);
@@ -131,7 +146,12 @@ void Neon(const float* a, const float* b, float* c, std::size_t rows, std::size_
     }
     for (std::size_t j = 0; j < width; ++j) {
       for (std::size_t tail = row; tail < rows; ++tail) {
-        c[(col + j) * rows + tail] = DotRow(a + tail, b + (col + j) * depth, rows, depth);
+        const float* weights = b + (col + j) * depth;
+        double sum = 0;
+        for (std::size_t k = 0; k < depth; ++k) {
+          sum += static_cast<double>(a[k * rows + tail]) * weights[k];
+        }
+        c[(col + j) * rows + tail] = static_cast<float>(sum);
       }
     }
   }
@@ -149,7 +169,10 @@ bool Avx2FmaAvailable() noexcept {
 }
 
 bool NeonAvailable() noexcept {
-#ifdef EDGEINFER_HAS_NEON
+#if defined(EDGEINFER_HAS_NEON) && defined(__linux__)
+  static const bool available = (getauxval(AT_HWCAP) & HWCAP_ASIMD) != 0;
+  return available;
+#elif defined(EDGEINFER_HAS_NEON)
   return true;
 #else
   return false;
@@ -179,10 +202,11 @@ void Gemm(const float* a, const float* b, float* c, std::size_t rows, std::size_
       return Blocked(a, b, c, rows, cols, depth);
     case GemmKernel::Neon:
 #ifdef EDGEINFER_HAS_NEON
-      return Neon(a, b, c, rows, cols, depth);
-#else
-      return Blocked(a, b, c, rows, cols, depth);
+      if (NeonAvailable()) {
+        return Neon(a, b, c, rows, cols, depth);
+      }
 #endif
+      return Blocked(a, b, c, rows, cols, depth);
     case GemmKernel::Blocked:
       return Blocked(a, b, c, rows, cols, depth);
   }

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
 #include <exception>
 #include <iomanip>
 #include <iostream>
@@ -113,7 +114,18 @@ int main(int argc, char** argv) {
         cv::setNumThreads(1);
         const auto load_started = Clock::now();
         RuntimeGraph graph(argv[1], argv[2]);
+#ifdef EDGEINFER_RUNTIME_PROFILE
+        const char* storage = std::getenv("EDGEINFER_PROBE_OUTPUT_STORAGE");
+        if (storage && std::string(storage) == "independent") {
+            graph.Build(kuiper_infer::OutputStorageMode::Independent);
+        } else if (!storage || std::string(storage) == "reuse") {
+            graph.Build();
+        } else {
+            throw std::invalid_argument("Invalid EDGEINFER_PROBE_OUTPUT_STORAGE");
+        }
+#else
         graph.Build();
+#endif
         const double load_ms = milliseconds(load_started, Clock::now());
 
         std::vector<sftensor> inputs{prepare_image(argv[3])};
@@ -161,6 +173,18 @@ int main(int argc, char** argv) {
             std::cout << ',' << category << '\n';
         }
 #ifdef EDGEINFER_RUNTIME_PROFILE
+        if (const char* logits_path = std::getenv("EDGEINFER_PROBE_LOGITS")) {
+            std::ofstream logits(logits_path);
+            const auto output = graph.get_outputs("pnnx_output_0");
+            logits << std::setprecision(9);
+            for (std::size_t index = 0; index < kClasses; ++index) {
+                logits << output.front()->raw_ptr()[index] << '\n';
+            }
+            logits.close();
+            if (!logits) {
+                throw std::runtime_error("Cannot write the logits output");
+            }
+        }
         if (profile_enabled) {
             trace.close();
             if (!trace) {
