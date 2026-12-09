@@ -1,5 +1,11 @@
 # EdgeInfer 开发日志
 
+## 2026-12-09
+
+- 在阿里云 AArch64 上构建 Release 和 Debug。原始上游的 x86 专用头文件阻止 ARM 编译，最小移植版的 374 项测试全部通过。
+- 完成实际 NEON、SDOT、SMMLA 执行及 ARM64 ResNet18 测量。两项长累加卷积触发旧门限，NEON 分段求和后 Release 与 Debug 各通过 380 项。x86 AVX2 和通用回退也按同样思路处理长点积。
+- ARM 同机 BLAS Forward P50 为 134.610 ms，复用 legacy 为 259.009 ms。调试器从模型卷积命中 NEON 的 FMA 源码。 [ARM64 实测](../reports/M4_ARM64_MODEL_BENCHMARK.md)
+
 ## 2026-12-08
 
 - 从公开 KuiperInfer 完整克隆，设置 `upstream`。检出固定 model_zoo 子模块，核对模型文件和 SHA-256。

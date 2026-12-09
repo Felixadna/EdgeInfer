@@ -20,11 +20,25 @@
 // SOFTWARE.
 
 // Created by fss on 22-11-30.
+#include <cmath>
 #include <glog/logging.h>
 #include <gtest/gtest.h>
 #include "../../source/layer/details/batchnorm2d.hpp"
 #include "data/load_data.hpp"
 #include "runtime/runtime_ir.hpp"
+
+namespace {
+void ExpectIdentityAffineBatchNorm(const kuiper_infer::sftensor& input,
+                                   const kuiper_infer::sftensor& output) {
+  ASSERT_NE(output, nullptr);
+  ASSERT_EQ(output->shapes(), input->shapes());
+  const float denominator = std::sqrt(1.0F + 1e-5F);
+  for (uint32_t i = 0; i < output->size(); ++i) {
+    // Inference uses the configured running variance, while sample variance is random.
+    ASSERT_NEAR(output->index(i), input->index(i) / denominator, 1e-6F);
+  }
+}
+}  // namespace
 
 TEST(test_layer, forward_batchnorm1) {
   using namespace kuiper_infer;
@@ -41,17 +55,7 @@ TEST(test_layer, forward_batchnorm1) {
   const auto status = layer.Forward(inputs, outputs);
   ASSERT_EQ(status, StatusCode::kSuccess);
 
-  for (const auto& output : outputs) {
-    const uint32_t size = output->size();
-    float mean = 0.f;
-    float var = 0.f;
-    for (uint32_t i = 0; i < size; ++i) {
-      mean += output->index(i);
-      var += output->index(i) * output->index(i);
-    }
-    ASSERT_NEAR(mean / size, 0.f, 0.01f);
-    ASSERT_NEAR(var / size, 1.f, 0.01f);
-  }
+  ExpectIdentityAffineBatchNorm(input, outputs.front());
 }
 
 TEST(test_layer, forward_batchnorm2) {
@@ -69,17 +73,7 @@ TEST(test_layer, forward_batchnorm2) {
   const auto status = layer.Forward(inputs, outputs);
   ASSERT_EQ(status, StatusCode::kSuccess);
 
-  for (const auto& output : outputs) {
-    const uint32_t size = output->size();
-    float mean = 0.f;
-    float var = 0.f;
-    for (uint32_t i = 0; i < size; ++i) {
-      mean += output->index(i);
-      var += output->index(i) * output->index(i);
-    }
-    ASSERT_NEAR(mean / size, 0.f, 0.01f);
-    ASSERT_NEAR(var / size, 1.f, 0.01f);
-  }
+  ExpectIdentityAffineBatchNorm(input, outputs.front());
 }
 
 TEST(test_layer, forward_batchnorm3) {
@@ -97,17 +91,7 @@ TEST(test_layer, forward_batchnorm3) {
   const auto status = layer.Forward(inputs, outputs);
   ASSERT_EQ(status, StatusCode::kSuccess);
 
-  for (const auto& output : outputs) {
-    const uint32_t size = output->size();
-    float mean = 0.f;
-    float var = 0.f;
-    for (uint32_t i = 0; i < size; ++i) {
-      mean += output->index(i);
-      var += output->index(i) * output->index(i);
-    }
-    ASSERT_NEAR(mean / size, 0.f, 0.01f);
-    ASSERT_NEAR(var / size, 1.f, 0.01f);
-  }
+  ExpectIdentityAffineBatchNorm(input, outputs.front());
 }
 
 TEST(test_layer, forward_batchnorm4) {
@@ -125,17 +109,7 @@ TEST(test_layer, forward_batchnorm4) {
   const auto status = layer.Forward(inputs, outputs);
   ASSERT_EQ(status, StatusCode::kSuccess);
 
-  for (const auto& output : outputs) {
-    const uint32_t size = output->size();
-    float mean = 0.f;
-    float var = 0.f;
-    for (uint32_t i = 0; i < size; ++i) {
-      mean += output->index(i);
-      var += output->index(i) * output->index(i);
-    }
-    ASSERT_NEAR(mean / size, 0.f, 0.01f);
-    ASSERT_NEAR(var / size, 1.f, 0.01f);
-  }
+  ExpectIdentityAffineBatchNorm(input, outputs.front());
 }
 
 TEST(test_layer, forward_batchnorm5) {
@@ -153,17 +127,7 @@ TEST(test_layer, forward_batchnorm5) {
   const auto status = layer.Forward(inputs, outputs);
   ASSERT_EQ(status, StatusCode::kSuccess);
 
-  for (const auto& output : outputs) {
-    const uint32_t size = output->size();
-    float mean = 0.f;
-    float var = 0.f;
-    for (uint32_t i = 0; i < size; ++i) {
-      mean += output->index(i);
-      var += output->index(i) * output->index(i);
-    }
-    ASSERT_NEAR(mean / size, 0.f, 0.01f);
-    ASSERT_NEAR(var / size, 1.f, 0.01f);
-  }
+  ExpectIdentityAffineBatchNorm(input, outputs.front());
 }
 
 TEST(test_layer, forward_batchnorm6) {
