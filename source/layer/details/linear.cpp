@@ -108,7 +108,7 @@ StatusCode LinearLayer::Forward(const std::vector<std::shared_ptr<Tensor<float>>
     arma::fmat input_vec(input->raw_ptr(), feature_dims, in_features_, false, true);
     std::shared_ptr<Tensor<float>> output = outputs.at(i);
     if (output == nullptr || output->empty()) {
-      output = std::make_shared<Tensor<float>>(1, out_features_, feature_dims);
+      output = std::make_shared<Tensor<float>>(1, feature_dims, out_features_);
       outputs.at(i) = output;
     }
 
