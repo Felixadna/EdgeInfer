@@ -50,3 +50,5 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./edgeinfer_example \
 [Architecture diagrams](docs/ARCHITECTURE.md) · [Contribution map](docs/CONTRIBUTIONS.md) · [Source-code guide](docs/SOURCE_CODE_GUIDE.md) · [Learning and interview materials](docs/LEARNING_ROADMAP.md)
 
 [C++ résumé entry](docs/RESUME_CPP_EN.md) · [AI infrastructure résumé entry](docs/RESUME_AI_INFRA_EN.md) · [Evidence map](docs/RESUME_EVIDENCE_MAP.md)
+
+Local v1.0.0 adds two graph-order and binding regressions and a fresh dual-architecture verification. [Independent audit](reports/FINAL_INDEPENDENT_AUDIT.md) · [Reproduction guide](docs/REPRODUCTION_GUIDE.md)

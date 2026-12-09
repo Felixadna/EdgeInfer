@@ -36,3 +36,5 @@ cmake --install build --prefix "$PWD/install"
 [源码学习手册](docs/SOURCE_CODE_GUIDE.md) · [学习路线](docs/LEARNING_ROADMAP.md) · [面试指南](docs/INTERVIEW_GUIDE.md) · [项目介绍](docs/PROJECT_PRESENTATION.md)
 
 [C++ 项目简历](docs/RESUME_CPP_CN.md) · [AI Infra 项目简历](docs/RESUME_AI_INFRA_CN.md) · [简历证据映射](docs/RESUME_EVIDENCE_MAP.md)
+
+本地 v1.0.0 独立审计追加了多输入图回归和新的双架构验证。正式投递与复测可从这里进入。 [独立技术审计](reports/FINAL_INDEPENDENT_AUDIT.md) · [复现手册](docs/REPRODUCTION_GUIDE.md) · [正式投递推荐稿](docs/FINAL_RESUME_RECOMMENDATION.md)

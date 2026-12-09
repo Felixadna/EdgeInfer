@@ -28,7 +28,7 @@
 
 ## 4. RuntimeGraph、拓扑和 Forward
 
-`Init` 转换 PNNX 节点，`CreateNodeRelation` 绑定消费者和实例化 Layer，`ReverseTopoSort` 给出执行顺序和消费的最后位置。输入和输出通过共享引用传播，Forward 逐节点调用 Layer 并发布结果。Profiler 使用相同的执行路径采集节点耗时。
+`Init` 转换 PNNX 节点，`CreateNodeRelation` 绑定消费者和实例化 Layer，`ReverseTopoSort` 给出执行顺序和消费的最后位置。v1.0.0 让所有 DFS 起点共用编号，保证多路输入汇合顺序。输入和输出通过共享引用传播，同一 operand 可以出现在多个有序参数位置。Forward 逐节点执行，Profiler 使用相同的执行路径采集节点耗时。
 
 在 [运行时实现](../source/runtime/runtime_ir.cpp) 比较 `Forward` 和 `ForwardWithProfile`，用 trace 查第一层和最后一层。以一处分支为例验证依赖边顺序。面试追问可独立修改一个输入并复用同一模型时，哪些 Buffer 会被覆盖以及为何一个会话应串行调用。
 
@@ -36,11 +36,11 @@
 
 ## 5. 双分支 Shape 绑定修复
 
-固定上游在拓扑重排后按数组位置取输出 Shape。两条独立分支的相对次序发生变化后，MaxPool 和 ReLU 会读到另一条分支的尺寸。EdgeInfer 关联原始节点和 operand，再按实际执行顺序规划。
+固定上游在拓扑重排后按数组位置取输出 Shape。两条独立分支的相对次序发生变化后，MaxPool 和 ReLU 会读到另一条分支的尺寸。EdgeInfer 用唯一算子名称关联原始 PNNX 节点，取节点的单个输出 operand，再按实际执行顺序规划。
 
 读 [运行时输出初始化](../source/runtime/runtime_op.cpp) 和 [分支参数文件](../test/fixtures/branched_relu_pool.param)。手算 4×4 输入经过两条分支得到 2×2 和 4×4，执行 `--gtest_filter=test_output_storage.reordered_branches_use_their_own_shapes`。面试可说明把索引映射到 PNNX 身份如何同时保留原输出顺序和运行时重排。
 
-有两种补法可比较。按名字修复查找能把 Shape 与输出关联，直接使用原节点与 operand 身份能同时保留图中对象关联。在测试中交换两条分支的声明顺序，依次验证 `pnnx_output_0` 返回的两个输出仍遵守模型契约。
+按节点名重新查找保留了模型 Shape 与输出的关联。在测试中交换两条分支的声明顺序，验证 `pnnx_output_0` 返回的两个输出仍遵守模型契约。再跑 `test_output_storage.merge_waits_for_both_input_paths` 和 `test_output_storage.shares_one_binding_across_repeated_input_positions`，分别检查拓扑和绑定在真实 Forward 生效。 [审计回归](../reports/FINAL_INDEPENDENT_AUDIT.md)
 
 ## 6. Tensor 生命周期和共享存储
 
