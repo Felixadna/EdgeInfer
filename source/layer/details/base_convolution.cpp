@@ -326,10 +326,14 @@ StatusCode BaseConvolutionLayer::CreateInstance(const std::shared_ptr<RuntimeOpe
   }
 
   if (conv_type == ConvType::kOpConv) {
-    conv_layer = std::make_shared<ConvolutionLayer>(
+    auto convolution = std::make_shared<ConvolutionLayer>(
         out_channel->value, in_channel->value, kernels.at(0), kernels.at(1), paddings.at(0),
         paddings.at(1), strides.at(0), strides.at(1), groups->value, use_bias->value,
         output_padding_h, output_padding_w, dilation_h, dilation_w);
+    if (op->conv_relu_epilogue) {
+      convolution->EnableReluEpilogue();
+    }
+    conv_layer = std::move(convolution);
   } else {
     conv_layer = std::make_shared<DeconvolutionLayer>(
         out_channel->value, in_channel->value, kernels.at(0), kernels.at(1), paddings.at(0),

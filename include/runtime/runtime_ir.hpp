@@ -28,6 +28,7 @@
 #include <vector>
 #include "layer/abstract/layer.hpp"
 #include "runtime/forward_profile.hpp"
+#include "runtime/graph_optimization.hpp"
 #include "runtime/pnnx/ir.h"
 #include "runtime/runtime_operand.hpp"
 #include "runtime_op.hpp"
@@ -53,6 +54,7 @@ class RuntimeGraph {
    * @param bin_path Path to the bin file containing the graph weights
    */
   RuntimeGraph(std::string param_path, std::string bin_path);
+  RuntimeGraph(std::string param_path, std::string bin_path, GraphOptimization optimization);
 
   /**
    * @brief Sets the inputs to the graph
@@ -289,6 +291,7 @@ class RuntimeGraph {
   std::vector<std::shared_ptr<RuntimeOperator>> output_ops_;
   std::vector<std::shared_ptr<RuntimeOperator>> operators_;
   OutputStorageStats output_storage_stats_;
+  GraphOptimization graph_optimization_ = GraphOptimization::Disabled;
 };
 
 }  // namespace kuiper_infer

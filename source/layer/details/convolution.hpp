@@ -42,6 +42,10 @@ class ConvolutionLayer : public BaseConvolutionLayer {
                              padding_h, padding_w, stride_h, stride_w, groups, use_bias,
                              output_padding_h, output_padding_w, dilation_h, dilation_w) {}
 
+  using BaseConvolutionLayer::Forward;
+  StatusCode Forward(const std::vector<sftensor>& inputs, std::vector<sftensor>& outputs) override;
+  void EnableReluEpilogue() noexcept { relu_epilogue_ = true; }
+
  private:
   bool Is1x1KernelNoPadding(uint32_t kernel_h, uint32_t kernel_w) const;
 
@@ -72,6 +76,7 @@ class ConvolutionLayer : public BaseConvolutionLayer {
                                       uint32_t col_len) const;
 
   bool use_packed_backend_ = false;
+  bool relu_epilogue_ = false;
   std::optional<utils::GemmKernel> custom_gemm_;
   std::vector<arma::fmat> packed_group_weights_;
 };

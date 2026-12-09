@@ -27,9 +27,22 @@
 #include <cstring>
 #include <glog/logging.h>
 #include <string_view>
+#include "simd.hpp"
 #include "layer/abstract/layer_factory.hpp"
 
 namespace kuiper_infer {
+
+StatusCode ConvolutionLayer::Forward(const std::vector<sftensor>& inputs,
+                                     std::vector<sftensor>& outputs) {
+  const auto status = BaseConvolutionLayer::Forward(inputs, outputs);
+  if (status == StatusCode::kSuccess && relu_epilogue_) {
+    const auto relu = activation::ApplySSEActivation(activation::ActivationType::kActivationRelu);
+    for (const auto& output : outputs) {
+      relu(output, output);
+    }
+  }
+  return status;
+}
 
 bool ConvolutionLayer::Is1x1KernelNoPadding(uint32_t kernel_h, uint32_t kernel_w) const {
   if (stride_h_ == 1 && stride_w_ == 1 && dilation_h_ == 1 && dilation_w_ == 1 && kernel_w == 1 &&

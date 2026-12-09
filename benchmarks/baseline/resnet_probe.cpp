@@ -113,8 +113,13 @@ int main(int argc, char** argv) {
 
         cv::setNumThreads(1);
         const auto load_started = Clock::now();
-        RuntimeGraph graph(argv[1], argv[2]);
 #ifdef EDGEINFER_RUNTIME_PROFILE
+        const char* optimization = std::getenv("EDGEINFER_PROBE_GRAPH_OPT");
+        if (optimization && std::string(optimization) != "conv_relu") {
+            throw std::invalid_argument("Invalid EDGEINFER_PROBE_GRAPH_OPT");
+        }
+        RuntimeGraph graph(argv[1], argv[2], optimization ? kuiper_infer::GraphOptimization::ConvRelu
+                                                         : kuiper_infer::GraphOptimization::Disabled);
         const char* storage = std::getenv("EDGEINFER_PROBE_OUTPUT_STORAGE");
         if (storage && std::string(storage) == "independent") {
             graph.Build(kuiper_infer::OutputStorageMode::Independent);
@@ -124,6 +129,7 @@ int main(int argc, char** argv) {
             throw std::invalid_argument("Invalid EDGEINFER_PROBE_OUTPUT_STORAGE");
         }
 #else
+        RuntimeGraph graph(argv[1], argv[2]);
         graph.Build();
 #endif
         const double load_ms = milliseconds(load_started, Clock::now());
@@ -173,6 +179,18 @@ int main(int argc, char** argv) {
             std::cout << ',' << category << '\n';
         }
 #ifdef EDGEINFER_RUNTIME_PROFILE
+        if (const char* stats_path = std::getenv("EDGEINFER_PROBE_GRAPH_STATS")) {
+            const auto& stats = graph.output_storage_stats();
+            std::ofstream file(stats_path);
+            file << "{\"planned_outputs\":" << stats.planned_outputs
+                 << ",\"storage_slots\":" << stats.storage_slots
+                 << ",\"reserved_output_bytes\":" << stats.reserved_output_bytes
+                 << ",\"peak_live_output_bytes\":" << stats.peak_live_output_bytes << "}\n";
+            file.close();
+            if (!file) {
+                throw std::runtime_error("Cannot write graph storage statistics");
+            }
+        }
         if (const char* logits_path = std::getenv("EDGEINFER_PROBE_LOGITS")) {
             std::ofstream logits(logits_path);
             const auto output = graph.get_outputs("pnnx_output_0");

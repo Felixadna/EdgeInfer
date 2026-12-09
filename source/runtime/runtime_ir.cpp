@@ -34,6 +34,12 @@ namespace kuiper_infer {
 RuntimeGraph::RuntimeGraph(std::string param_path, std::string bin_path)
     : param_path_(std::move(param_path)), bin_path_(std::move(bin_path)) {}
 
+RuntimeGraph::RuntimeGraph(std::string param_path, std::string bin_path,
+                           GraphOptimization optimization)
+    : RuntimeGraph(std::move(param_path), std::move(bin_path)) {
+  graph_optimization_ = optimization;
+}
+
 void RuntimeGraph::set_bin_path(const std::string& bin_path) { this->bin_path_ = bin_path; }
 
 void RuntimeGraph::set_param_path(const std::string& param_path) { this->param_path_ = param_path; }
@@ -57,7 +63,10 @@ bool RuntimeGraph::Init() {
     return false;
   }
 
-  std::vector<pnnx::Operator*> operators = this->graph_->ops;
+  const auto fused = graph_optimization_ == GraphOptimization::ConvRelu
+                         ? FuseConvRelu(*graph_)
+                         : std::unordered_set<const pnnx::Operator*>{};
+  const auto& operators = graph_->ops;
   if (operators.empty()) {
     LOG(ERROR) << "Can not read the layers' define";
     return false;
@@ -74,6 +83,7 @@ bool RuntimeGraph::Init() {
         // 初始化算子的名称
         runtime_operator->name = op->name;
         runtime_operator->type = op->type;
+        runtime_operator->conv_relu_epilogue = fused.count(op) != 0;
 
         // 初始化算子中的input
         InitGraphOperatorsInput(op->inputs, runtime_operator);
