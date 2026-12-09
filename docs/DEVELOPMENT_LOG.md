@@ -5,6 +5,7 @@
 - 在阿里云 AArch64 上构建 Release 和 Debug。原始上游的 x86 专用头文件阻止 ARM 编译，最小移植版的 374 项测试全部通过。
 - 完成实际 NEON、SDOT、SMMLA 执行及 ARM64 ResNet18 测量。两项长累加卷积触发旧门限，NEON 分段求和后 Release 与 Debug 各通过 380 项。x86 AVX2 和通用回退也按同样思路处理长点积。
 - ARM 同机 BLAS Forward P50 为 134.610 ms，复用 legacy 为 259.009 ms。调试器从模型卷积命中 NEON 的 FMA 源码。 [ARM64 实测](../reports/M4_ARM64_MODEL_BENCHMARK.md)
+- 完成单消费者 Conv2d–ReLU 改写。两端的两种 FP32 卷积配置各通过 382 项。ResNet18 减少 9 次 Layer 调用和 3,211,264 B 输出预留空间。 [M5 实测](../reports/M5_GRAPH_OPTIMIZATION.md)
 
 ## 2026-12-08
 
