@@ -23,8 +23,10 @@
 
 #ifndef KUIPER_INFER_SOURCE_LAYER_LINEAR_HPP_
 #define KUIPER_INFER_SOURCE_LAYER_LINEAR_HPP_
+#include <optional>
 #include "layer/abstract/layer.hpp"
 #include "layer/abstract/param_layer.hpp"
+#include "utils/math/int8_linear.hpp"
 
 namespace kuiper_infer {
 class LinearLayer : public ParamLayer {
@@ -45,11 +47,15 @@ class LinearLayer : public ParamLayer {
   void set_weights(const std::vector<float>& weights) override;
 
   void set_weights(const std::vector<std::shared_ptr<Tensor<float>>>& weights) override;
+  bool EnableInt8(utils::Int8DotKernel kernel);
 
  private:
+  void RefreshInt8Weights();
   int32_t in_features_ = 0;
   int32_t out_features_ = 0;
   bool use_bias_ = false;
+  std::optional<utils::Int8DotKernel> int8_kernel_;
+  std::optional<utils::Int8LinearWeights> int8_weights_;
 };
 }  // namespace kuiper_infer
 

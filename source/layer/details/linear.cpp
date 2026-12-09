@@ -22,7 +22,9 @@
 // Created by fss on 22-11-13.
 
 #include "linear.hpp"
+#include <cstdlib>
 #include <glog/logging.h>
+#include <string_view>
 #include "layer/abstract/layer_factory.hpp"
 
 namespace kuiper_infer {
@@ -54,10 +56,28 @@ void LinearLayer::set_weights(const std::vector<float>& weights) {
         std::vector<float>{weights.begin() + start_offset, weights.begin() + end_offset};
     this->weights_.at(idx)->Fill(sub_values, false);
   }
+  RefreshInt8Weights();
 }
 
 void LinearLayer::set_weights(const std::vector<std::shared_ptr<Tensor<float>>>& weights) {
-  return ParamLayer::set_weights(weights);
+  ParamLayer::set_weights(weights);
+  RefreshInt8Weights();
+}
+
+void LinearLayer::RefreshInt8Weights() {
+  if (int8_kernel_ && !weights_.empty() && weights_.front() &&
+      weights_.front()->size() == static_cast<std::size_t>(in_features_) * out_features_) {
+    int8_weights_ = utils::Int8LinearWeights::Pack(weights_.front()->raw_ptr(), in_features_,
+                                                 out_features_);
+  } else {
+    int8_weights_.reset();
+  }
+}
+
+bool LinearLayer::EnableInt8(utils::Int8DotKernel kernel) {
+  int8_kernel_ = kernel;
+  RefreshInt8Weights();
+  return int8_weights_.has_value();
 }
 
 StatusCode LinearLayer::Forward(const std::vector<std::shared_ptr<Tensor<float>>>& inputs,
@@ -105,7 +125,17 @@ StatusCode LinearLayer::Forward(const std::vector<std::shared_ptr<Tensor<float>>
     }
 
     arma::fmat& result = output->slice(0);
-    result = input_vec * weight_data_t;
+    if (int8_weights_) {
+      arma::fmat quantized_result(feature_dims, out_features_);
+      if (int8_weights_->Multiply(input_vec.memptr(), feature_dims, quantized_result.memptr(),
+                                  *int8_kernel_)) {
+        result = std::move(quantized_result);
+      } else {
+        result = input_vec * weight_data_t;
+      }
+    } else {
+      result = input_vec * weight_data_t;
+    }
     if (use_bias_) {
       CHECK(!this->bias_.empty() && this->bias_.size() == 1)
           << "The bias tensor is empty, but \"use bias\" is true";
@@ -161,7 +191,6 @@ StatusCode LinearLayer::CreateInstance(const std::shared_ptr<RuntimeOperator>& o
   }
 
   const auto& weight = attr.at("weight");
-  const auto& bias = attr.at("bias");
   const auto& shapes = weight->shape;
   if ((shapes.size() < 2)) {
     LOG(ERROR) << "The dimension of the linear weight parameter should be 2.";
@@ -172,13 +201,25 @@ StatusCode LinearLayer::CreateInstance(const std::shared_ptr<RuntimeOperator>& o
   int32_t in_features = shapes.at(1);
   const bool use_bias = use_bias_param->value;
 
-  linear_layer = std::make_shared<LinearLayer>(in_features, out_features, use_bias);
+  auto linear = std::make_shared<LinearLayer>(in_features, out_features, use_bias);
   if (use_bias) {
-    linear_layer->set_bias(bias->get<float>());
+    linear->set_bias(attr.at("bias")->get<float>());
   }
 
-  // load weights
-  linear_layer->set_weights(weight->get<float>());
+  linear->set_weights(weight->get<float>());
+  if (const char* value = std::getenv("EDGEINFER_LINEAR_KERNEL")) {
+    const std::string_view name(value);
+    if (name == "int8" || name == "int8_scalar") {
+      const auto kernel = name == "int8" ? utils::Int8DotKernel::Auto : utils::Int8DotKernel::Scalar;
+      if (linear->EnableInt8(kernel)) {
+        LOG(INFO) << "INT8 Linear " << op->name << " dot backend " << utils::Int8DotBackendName(kernel);
+      }
+    } else if (name != "fp32") {
+      LOG(ERROR) << "Unknown EDGEINFER_LINEAR_KERNEL";
+      return StatusCode::kParseParamError;
+    }
+  }
+  linear_layer = std::move(linear);
   return StatusCode::kSuccess;
 }
 
