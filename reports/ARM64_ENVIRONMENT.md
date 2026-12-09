@@ -17,4 +17,4 @@ Linux CPU flags 提供 `asimd`、`asimddp` 和 `i8mm`。辅助向量读取结果
 
 模型子模块检出 `1e2dafaba60d183d4a5c946a40e3d4570cf01a21`。ResNet18 Batch 1 参数、权重、完整输出参考 CSV、Batch 8 参数和权重以及固定 PPM 的 SHA-256 与已保存的 x86 基准一致。模型仓库为固定提交的浅检出，主仓库保留完整历史。
 
-[CPU 和资源原始记录](runs/arm64-native-1/environment-before.txt) · [编译器、依赖和 perf 命令输出](runs/arm64-native-1/toolchain.txt) · [指令执行](runs/arm64-native-1/isa-execution.txt) · [反汇编](runs/arm64-native-1/isa-disassembly.txt) · [模型及输入哈希](runs/arm64-native-1/model-input.sha256)
+CPU 和资源原始记录（本地验收归档） · 编译器、依赖和 perf 命令输出（本地验收归档） · 指令执行（本地验收归档） · 反汇编（本地验收归档） · 模型及输入哈希（本地验收归档）

@@ -18,4 +18,4 @@
 
 原生回归覆盖 Tensor、输出 Shape 绑定、存储生命周期、残差与多消费者、多轮 Forward、各类卷积、SIMD 尾部和真实模型参考输出。上游无补丁版本未通过编译，其测试计数为空。
 
-[首轮 XML 与日志](runs/arm64-native-1/) · [修复后 Release 和 Debug 原始回归](runs/arm64-fixed-1/) · [GEMM 源码](../source/utils/math/gemm.cpp)
+首轮 XML 与日志（本地验收归档） · 修复后 Release 和 Debug 原始回归（本地验收归档） · [GEMM 源码](../source/utils/math/gemm.cpp)

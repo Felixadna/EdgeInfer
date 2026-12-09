@@ -23,4 +23,4 @@ flowchart LR
 
 两个设备各使用同机单线程 BLAS。每轮 5 次预热、35 个样本，轮换顺序，共 3 轮。执行轨迹确认移除了 9 次 Layer 调用。固定图像输出的全部 1,000 个分数在两种路径逐值相等。预留输出容量相对已启用内存复用的路径再下降 29.34%。Forward P50 的差异小于同设备轮间波动，结果支持减少中间存储和图调度次数。
 
-[ARM64 回归、逐帧样本和图轨迹](runs/m5-arm64/) · [x86 回归、逐帧样本和图轨迹](runs/m5-x86/) · [图规则源码](../source/runtime/graph_optimization.cpp) · [复现脚本](../benchmarks/run_graph_optimization.sh)
+ARM64 回归、逐帧样本和图轨迹（本地验收归档） · x86 回归、逐帧样本和图轨迹（本地验收归档） · [图规则源码](../source/runtime/graph_optimization.cpp) · [复现脚本](../benchmarks/run_graph_optimization.sh)

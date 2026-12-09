@@ -16,9 +16,9 @@
 
 规划缓冲区从 49 个减到 17 个，预留输出空间从 22,988,704 B 降为 10,946,464 B，下降 52.38%。两个配置的逻辑峰值在用输出数据均为 6,422,528 B。单独切换存储复用时，进程峰值 RSS 从 412,120 KiB 降为 400,244 KiB，约下降 2.88%。
 
-[修复后的 CSV、进程资源和输出](runs/arm64-fixed-1/) · [P50 波动及误差摘要](runs/arm64-fixed-1/summary.json)
+修复后的 CSV、进程资源和输出（本地验收归档） · P50 波动及误差摘要（本地验收归档）
 
-另外以 Debug 库运行同一输入，GDB 在真实模型首层卷积的 `vfmaq_n_f32` 处停下。调用链从 Runtime Layer 进入 `ComputePackedOutput`、`Gemm(kernel=Neon)` 和 NEON 内核，矩阵形状为 M=12544、N=64、K=147。该运行仅用于确认调度。 [NEON FMA 调用栈](runs/arm64-fixed-1/model-neon-instruction.log)
+另外以 Debug 库运行同一输入，GDB 在真实模型首层卷积的 `vfmaq_n_f32` 处停下。调用链从 Runtime Layer 进入 `ComputePackedOutput`、`Gemm(kernel=Neon)` 和 NEON 内核，矩阵形状为 M=12544、N=64、K=147。该运行仅用于确认调度。 NEON FMA 调用栈（本地验收归档）
 
 ## 修复前对照
 
@@ -35,4 +35,4 @@
 
 GDB 从真实模型的 `ConvolutionLayer::ComputePackedOutput` 进入了自研 GEMM。首轮 NEON 在此负载下慢于 BLAS，默认配置继续沿用 legacy，BLAS 作为可选路径。NEON 首轮还有两项独立卷积回归失败。这组性能数据作为修复前记录。
 
-[首轮逐帧 CSV、RSS 和完整输出](runs/arm64-native-1/) · [真实卷积调用栈](runs/arm64-native-1/model-native-dispatch.log) · [模型及输入哈希](runs/arm64-native-1/model-input.sha256)
+首轮逐帧 CSV、RSS 和完整输出（本地验收归档） · 真实卷积调用栈（本地验收归档） · 模型及输入哈希（本地验收归档）

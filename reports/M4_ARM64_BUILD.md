@@ -14,4 +14,4 @@ CMake 构建使用 `-DBLA_VENDOR=OpenBLAS`，启用开发入口，关闭演示�
 
 后续在同一环境重新构建 `33e69bd` 的 Release 和 Debug，以及 `64e9561` 的上游兼容 Release。三个构建均完成。上游兼容 Release 执行并通过了 374 个原始测试。
 
-[Release 配置与编译](runs/arm64-native-1/release-build.log) · [原始上游失败日志](runs/arm64-native-1/upstream-build.log) · [修复版 Release 文件架构](runs/arm64-fixed-1/release-elf.txt) · [修复版 Debug 文件架构](runs/arm64-fixed-1/debug-elf.txt) · [上游兼容构建](runs/arm64-fixed-1/upstream-portable-build.log) · [构建脚本](../benchmarks/arm64/build_native.sh)
+Release 配置与编译（本地验收归档） · 原始上游失败日志（本地验收归档） · 修复版 Release 文件架构（本地验收归档） · 修复版 Debug 文件架构（本地验收归档） · 上游兼容构建（本地验收归档） · [构建脚本](../benchmarks/arm64/build_native.sh)

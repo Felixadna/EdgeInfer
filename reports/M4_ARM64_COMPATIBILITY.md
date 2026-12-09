@@ -15,7 +15,7 @@ qemu-aarch64 /tmp/edgeinfer-gemm-aarch64
 
 ## x86-64 通用构建回归
 
-`-DEDGEINFER_NATIVE_ARCH=OFF` 的首次回归复现了三项 Softmax 和两项 YOLO 数值失败。修复重新初始化标量激活下标，执行 Softmax 标量归一化，并在标量尾部使用标准库指数函数。通用 x86-64 构建通过 380 个测试，选择 NEON 后端的四个重点用例也通过了分块回退。x86-64 本机构建的原路径和打包 BLAS 各通过 380 个测试。 [交叉编译、回退与回归日志](runs/portable-final/)
+`-DEDGEINFER_NATIVE_ARCH=OFF` 的首次回归复现了三项 Softmax 和两项 YOLO 数值失败。修复重新初始化标量激活下标，执行 Softmax 标量归一化，并在标量尾部使用标准库指数函数。通用 x86-64 构建通过 380 个测试，选择 NEON 后端的四个重点用例也通过了分块回退。x86-64 本机构建的原路径和打包 BLAS 各通过 380 个测试。 交叉编译、回退与回归日志（本地验收归档）
 
 ## 原生 ARM64 验收
 

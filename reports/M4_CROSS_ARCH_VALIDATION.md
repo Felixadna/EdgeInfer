@@ -11,4 +11,4 @@
 
 后续回归把 BatchNorm 测试中的随机样本矩估计改为按实际输入逐元素检查。M7 中两个架构的四个 FP32 卷积选项各通过 385 项，包括相反架构时的通用回退。 [最终回归](FINAL_TEST_REPORT.md)
 
-[ARM 原生实测](runs/arm64-native-1/) · [x86 首轮对照](runs/m4-x86-33e69bd/) · [两端回归与后端验证记录](M4_ARM64_REGRESSION.md)
+ARM 原生实测（本地验收归档） · x86 首轮对照（本地验收归档） · [两端回归与后端验证记录](M4_ARM64_REGRESSION.md)

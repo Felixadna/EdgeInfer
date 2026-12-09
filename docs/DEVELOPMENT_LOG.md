@@ -14,7 +14,7 @@
 - 新增基线运行脚本、批量 1 图像探针及采集脚本单元测试。上游编译从固定对象复制到每次实验的独立目录。
 - 在 Windows 核验可用工具、仓库指针和已有模型文件。通过 SSH 核验租用的 x86-64 Linux 实例，并通过 Git 对象同步固定源代码。安装 Ubuntu 构建依赖，构建上游 Release 和独立 C++ 探针。
 - 在同一实例验证 95 个 Tensor 用例和 5 个基线工具单测，采集三轮单卷积冒烟数据，校验并带回环境证据和原始日志。 [实测记录](../reports/M0_X86_BASELINE.md)
-- 明确每次 Forward 的采样边界，编写独立的节点和算子类型统计脚本。Windows 上的报告工具测试和基线脚本测试合计 7/7 通过。 [进度](PROGRESS.md) · [采样设计](DESIGN_DECISIONS.md)
+- 明确每次 Forward 的采样边界，编写独立的节点和算子类型统计脚本。Windows 上的报告工具测试和基线脚本测试合计 7/7 通过。 [进度](../CHANGELOG.md) · [采样设计](DESIGN_DECISIONS.md)
 - 完整模型包通过 SHA-256、Git 对象和子模块提交检查。正式 M0 构建与 374 个 C++ 用例通过，采集三轮 ResNet18 Batch 1 的两种计时范围、上游单卷积和 Batch 8 的微基准，以及进程峰值 RSS。 [实测记录](../reports/M0_X86_BASELINE.md)
 - M1 增加独立的 `ForwardWithProfile()`，记录节点、算子类型、Shape 和整数纳秒时间，输出 JSON Lines 及汇总表。通过 375 个 C++ 用例和 7 个 Python 用例，完成上游、关闭和开启采样的同机对照。 [Profiler 实测](../reports/M1_RUNTIME_PROFILE.md)
 - M2 按原始模型节点身份绑定输出，根据实际执行顺序计算缓冲区最后使用点。双分支图正确返回两路结果。独立与复用模式通过全量回归和五轮对照，ResNet18 在两种输入下的完整输出一致。 [存储规划实测](../reports/M2_OUTPUT_STORAGE.md)

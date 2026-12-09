@@ -48,8 +48,8 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 ./edgeinfer_example \
 
 ## Explore the code
 
-[Architecture diagrams](docs/ARCHITECTURE.md) · [Contribution map](docs/CONTRIBUTIONS.md) · [Source-code guide](docs/SOURCE_CODE_GUIDE.md) · [Learning and interview materials](docs/LEARNING_ROADMAP.md)
+[Architecture diagrams](docs/ARCHITECTURE.md) · [Contribution map](docs/CONTRIBUTIONS.md) · [Source-code guide](docs/SOURCE_CODE_GUIDE.md) · v1.0.1 source comparison
 
 ## Scope and attribution
 
-Validated on native Linux x86-64 and ARM64 CPU with trusted static PNNX vision graphs. Mobile devices, NPUs, GPUs and concurrent serving are outside the measured scope. INT8 is implemented for Linear. The project preserves KuiperInfer’s source history and author notices. [MIT license](LICENSE.md) · [Third-party notices and data sources](THIRD_PARTY_NOTICES.md) · [Known limitations](reports/FINAL_LIMITATIONS.md)
+Validated on native Linux x86-64 and ARM64 CPU with trusted static PNNX vision graphs. Mobile devices, NPUs, GPUs and concurrent serving are outside the measured scope. INT8 is implemented for Linear. This v1.0.1 distribution preserves KuiperInfer’s author and license notices and retains a filtered development history. The figures above are the v1.0.0 acceptance measurements. [MIT license](LICENSE.md) · [Third-party notices and data sources](THIRD_PARTY_NOTICES.md) · [Known limitations](reports/FINAL_LIMITATIONS.md)

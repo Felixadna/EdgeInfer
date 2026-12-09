@@ -1,6 +1,6 @@
 # EdgeInfer — 面向端侧 AI 的轻量级推理引擎与 Runtime 性能优化
 
-EdgeInfer 基于 KuiperInfer 的 C++17 CPU 运行时。固定上游提交 `64e9561b505431ce0720c800296e2c60e15bebae`，沿用 PNNX 解析器、Tensor 数据结构、算子注册与多数 Layer，保留原始历史、许可和作者声明。 [English README](README.md) · [上游说明](README.kuiperinfer.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
+EdgeInfer 基于 KuiperInfer 的 C++17 CPU 运行时。固定上游提交 `64e9561b505431ce0720c800296e2c60e15bebae`，沿用 PNNX 解析器、Tensor 数据结构、算子注册与多数 Layer，保留许可和作者声明，并发布经筛选的开发历史。 [English README](README.md) · [上游说明](README.kuiperinfer.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 
 - 修复拓扑重排后的输出 Shape 绑定、多输入拓扑顺序及重复操作数绑定，按消费者最后使用点复用有所有权的 FP32 输出存储。
 - 新增 Layer 级 Profiling、卷积权重打包和 OpenBLAS 后端，加入标量分块、x86 AVX2/FMA 与 ARM NEON 路径。
@@ -34,6 +34,6 @@ cmake --install build --prefix "$PWD/install"
 
 ## 继续阅读
 
-[源码学习手册](docs/SOURCE_CODE_GUIDE.md) · [学习路线](docs/LEARNING_ROADMAP.md) · [面试指南](docs/INTERVIEW_GUIDE.md) · [项目介绍](docs/PROJECT_PRESENTATION.md)
+[源码学习手册](docs/SOURCE_CODE_GUIDE.md) · v1.0.1 源码比对
 
-当前实测覆盖原生 Linux x86-64 与 ARM64 CPU 上的可信静态 PNNX 视觉图。INT8 实现范围为 Linear。移动硬件、NPU／GPU 和并发部署有待独立验证。项目保留 KuiperInfer 的历史和作者声明。 [MIT 许可证](LICENSE.md) · [第三方声明](THIRD_PARTY_NOTICES.md)
+当前实测覆盖原生 Linux x86-64 与 ARM64 CPU 上的可信静态 PNNX 视觉图。INT8 实现范围为 Linear。移动硬件、NPU／GPU 和并发部署有待独立验证。v1.0.1 是发布整理版，上表结果来自 v1.0.0 技术验收。 [MIT 许可证](LICENSE.md) · [第三方声明](THIRD_PARTY_NOTICES.md)

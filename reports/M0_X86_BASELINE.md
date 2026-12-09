@@ -19,7 +19,7 @@
 | 图像端到端 | 2 | 176.23 | 174.49 | 186.84 | 188.40 | 418316 |
 | 图像端到端 | 3 | 172.12 | 170.49 | 184.96 | 189.88 | 417916 |
 
-上游 Google Benchmark 的三轮中位数为 149.46 ms（单卷积）和 1395.24 ms（ResNet18 Batch 8，一次处理 8 张）。基准库、图像探针和上游数值回归各自记录。RSS 采自整个进程。 [正式基线原始数据](runs/m0-x86-run1/)
+上游 Google Benchmark 的三轮中位数为 149.46 ms（单卷积）和 1395.24 ms（ResNet18 Batch 8，一次处理 8 张）。基准库、图像探针和上游数值回归各自记录。RSS 采自整个进程。 正式基线原始数据（本地验收归档）
 
 ## 独立冒烟检查
 
@@ -27,10 +27,10 @@
 
 单卷积 `BM_Convolution/64/32/160/160/3/3` 在 OpenMP 和 BLAS 单线程条件下运行三轮，Google Benchmark 每轮执行 5 次。三轮时间为 146.44、150.34、138.16 ms，均值 144.98 ms，中位数 146.44 ms，样本标准差 6.22 ms。该结果为单卷积微基准，ResNet18 Forward 和图像端到端延迟另行采集。
 
-[构建日志、Tensor 单测与原始 Benchmark JSON](runs/m0-x86-smoke/)
+构建日志、Tensor 单测与原始 Benchmark JSON（本地验收归档）
 
 ## 额外的分支图正确性检查
 
 同一个 `1×1×4×4` 输入并行送入步长 2 的 MaxPool 和 ReLU，预期分别产生 `1×1×2×2` 和 `1×1×4×4` 两路输出。固定版本在 `activation.cpp:86` 因 ReLU 的输入和输出 Shape 不一致终止，退出码 134。`ReverseTopoSort()` 对 Runtime 节点重新排序后，`InitOperatorOutput()` 仍按位置关联原 PNNX 节点和 Runtime 节点，位置相同已不足以确定绑定关系。这个样例用于验证后续的按 operand 身份绑定和输出存储规划，独立于上游 374 个 GoogleTest 用例。
 
-[复现输入、驱动和原始日志](runs/m0-x86-smoke/shape-order-repro/)
+复现输入、驱动和原始日志（本地验收归档）

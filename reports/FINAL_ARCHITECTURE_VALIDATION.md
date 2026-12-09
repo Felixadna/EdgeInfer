@@ -2,7 +2,7 @@
 
 ## 环境与适用范围
 
-x86-64 为 AutoDL AMD EPYC 9754、Ubuntu 22.04、32 个可用逻辑 CPU。ARM64 为阿里云 ECS、Ubuntu 22.04、4 个 vCPU。两端 Release 使用 GCC 11.4.0、OpenBLAS 和本机编译指令。ARM64 构建产生 AArch64 ELF，并在本机运行测试与推理。固定输入、PNNX 参数与权重的 SHA-256 两端一致。 [x86 ELF](runs/m7-x86/elf.txt) · [ARM64 ELF](runs/m7-arm64/elf.txt) · [环境综述](ARM64_ENVIRONMENT.md)
+x86-64 为 AutoDL AMD EPYC 9754、Ubuntu 22.04、32 个可用逻辑 CPU。ARM64 为阿里云 ECS、Ubuntu 22.04、4 个 vCPU。两端 Release 使用 GCC 11.4.0、OpenBLAS 和本机编译指令。ARM64 构建产生 AArch64 ELF，并在本机运行测试与推理。固定输入、PNNX 参数与权重的 SHA-256 两端一致。 x86 ELF（本地验收归档） · ARM64 ELF（本地验收归档） · [环境综述](ARM64_ENVIRONMENT.md)
 
 | 验证项 | x86-64 | ARM64 |
 |---|---|---|

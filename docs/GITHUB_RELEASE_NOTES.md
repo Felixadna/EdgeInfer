@@ -1,6 +1,6 @@
-# EdgeInfer v1.0.0 — Runtime Optimization and Cross-Architecture Validation
+# EdgeInfer v1.0.1 — Public Release Preparation and Runtime Optimization
 
-The technical acceptance snapshot is `a98229c`.
+v1.0.1 is the first distribution prepared for GitHub. It inherits the runtime, tests, and performance evidence from the v1.0.0 acceptance snapshot a98229c. The release history excludes local environment information and assets with unverified redistribution rights.
 
 - Corrected output Shape binding after graph reordering, multi-input graph ordering, and repeated operand binding. Reused FP32 output storage based on last use.
 - Added packed, per-group BLAS convolution and optional AVX2/FMA and ARM NEON paths with fallback behavior.

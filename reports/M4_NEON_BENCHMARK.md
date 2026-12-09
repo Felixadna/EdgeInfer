@@ -15,7 +15,7 @@
 
 这个形状下，NEON 相对通用分块的 P50 约降低 10.23%，单线程 OpenBLAS 仍最快。各形状的分轮 P50、微基准误差指标和原始样本可直接复查。整模型受 im2col、数据转置及其他 Layer 影响，单算子收益和模型延迟独立测量。
 
-[修复后样本](runs/arm64-fixed-1/gemm-samples.csv) · [修复后统计](runs/arm64-fixed-1/summary.json)
+修复后样本（本地验收归档） · 修复后统计（本地验收归档）
 
 ## 修复前对照
 
@@ -34,4 +34,4 @@
 
 初版 NEON 相对朴素标量约 5.13 倍。通用分块和 OpenBLAS 在该形状的实测更快。该结论对应矩阵级延迟，真实卷积和整模型结果另见模型报告。分段累加修复后的数据另行记录。
 
-[首轮样本及同轮误差数据](runs/arm64-native-1/gemm-samples.csv) · [多轮统计](runs/arm64-native-1/summary.json) · [算子探针源码](../benchmarks/arm64/gemm_benchmark.cpp) · [整模型实测](M4_ARM64_MODEL_BENCHMARK.md)
+首轮样本及同轮误差数据（本地验收归档） · 多轮统计（本地验收归档） · [算子探针源码](../benchmarks/arm64/gemm_benchmark.cpp) · [整模型实测](M4_ARM64_MODEL_BENCHMARK.md)

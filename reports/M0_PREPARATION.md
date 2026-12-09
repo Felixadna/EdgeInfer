@@ -16,4 +16,4 @@
 - `python -B scripts/run_baseline.py --preflight` 通过。所有五个模型与参考文件存在且为实际内容。主树与模型子模块均为固定版本。
 - 在 Windows 调用采集程序返回退出码 1，提示需要 x86-64 Linux。输出目录未创建。
 - 用逐行读取 PNNX 参数的静态脚本复算执行顺序，结果记录在 [上游审计](../docs/UPSTREAM_AUDIT.md)。
-- Linux Release、GoogleTest、C++ 探针、真实时延、峰值 RSS 和算子性能尚待环境执行。运行命令见 [环境说明](../docs/ENVIRONMENT.md)。
+- Linux Release、GoogleTest、C++ 探针、真实时延、峰值 RSS 和算子性能尚待环境执行。运行命令见 [环境说明](../docs/GITHUB_PUBLISH_GUIDE.md)。

@@ -14,7 +14,7 @@
 
 固定模型的参数文件包含节点类型、入边和出边、超参数、权重 Shape。二进制容器保存权重数据。`pnnx::Graph::load` 把两类文件对应到 `Operator`、`Operand` 和 `Attribute`。Runtime 依照名称、类型和输入顺序建立对象。ResNet18 文件中的 `convbn2d_*` 是已折叠的卷积。
 
-读 [PNNX 解析器](../source/runtime/pnnx/ir.cpp)，在模型参数文件找到第一层 7×7 卷积和末端 Linear，核对输入、输出、stride 和 bias 再解释 Tensor Shape。面试追问是 Shape 写在 operand 上的意义，以及为什么运行期 Convert Pass 要先核对已有折叠。运行 [M0 固定模型命令](ENVIRONMENT.md) 校验参数和权重哈希。
+读 [PNNX 解析器](../source/runtime/pnnx/ir.cpp)，在模型参数文件找到第一层 7×7 卷积和末端 Linear，核对输入、输出、stride 和 bias 再解释 Tensor Shape。面试追问是 Shape 写在 operand 上的意义，以及为什么运行期 Convert Pass 要先核对已有折叠。运行 [M0 固定模型命令](GITHUB_PUBLISH_GUIDE.md) 校验参数和权重哈希。
 
 练习将第一层权重的 `[out_channels, in_channels, kh, kw]` 粗略展开成 `out_channels × (in_channels × kh × kw)`，然后在 `load_parameter` 与构造卷积处分别确认超参数与权重来自哪里。对比演示权重和回归权重的文件哈希。两者参数文件相同，验证集精度表现不同。
 

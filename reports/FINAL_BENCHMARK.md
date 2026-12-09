@@ -6,11 +6,11 @@
 
 ## 构建与计时口径
 
-计时使用 `13147360ba0860bcdfc47074616d2eba1978232e` 的独立 Release 快照，GCC 11.4.0，OpenBLAS，沿用 CMake 原生编译选项。x86 是 AutoDL AMD EPYC 9754，实例进程允许 CPU 160–191。ARM64 为阿里云 ECS 4 vCPU，进程允许 CPU 0–3。计时进程均固定一个 CPU 核，OpenMP、OpenBLAS 与图像处理均使用单线程。最终代码另做了 PNNX 参数初始化修复，保留修复前计时样本及修复后的回归记录。 [脚本](../benchmarks/run_final_validation.sh) · [x86 原始样本与完整编译参数](runs/m7-x86/) · [ARM64 原始样本与完整编译参数](runs/m7-arm64/)
+计时使用 `13147360ba0860bcdfc47074616d2eba1978232e` 的独立 Release 快照，GCC 11.4.0，OpenBLAS，沿用 CMake 原生编译选项。x86 是 AutoDL AMD EPYC 9754，实例进程允许 CPU 160–191。ARM64 为阿里云 ECS 4 vCPU，进程允许 CPU 0–3。计时进程均固定一个 CPU 核，OpenMP、OpenBLAS 与图像处理均使用单线程。最终代码另做了 PNNX 参数初始化修复，保留修复前计时样本及修复后的回归记录。 [脚本](../benchmarks/run_final_validation.sh) · x86 原始样本与完整编译参数（本地验收归档） · ARM64 原始样本与完整编译参数（本地验收归档）
 
 两端共用固定 batch-1 模型和 PPM。权重 SHA-256 为 `73e7b02e463ce277f7e8c716f1b475844c91218d8715e00a7cfc0678ec987f93`，参数为 `c5883dfaa8da3feff8c990c783e5f0e8454e64266e62730af9aaed626ffa6489`，输入为 `20acac476c44772166d29b8c8c7053080386223e8700765ab2253b046c8c7d26`。每配置三轮，每轮预热 5 次、采样 35 次。P50/P95/P99 汇总 105 个样本，RSS 取独立进程三轮峰值的中位数。图中误差线是三轮 P50 的最小值与最大值。 [统计与绘图脚本](../benchmarks/summarize_final.py)
 
-从项目根目录使用下面的命令重建统计。加 `--plot` 时需要 Matplotlib。原始运行目录和固定输入随本地工作区交付，在 Git 中独立忽略。 [固定 PPM](runs/fixed-inputs/input.ppm) · [原始数据目录](runs/)
+从项目根目录使用下面的命令重建统计。加 `--plot` 时需要 Matplotlib。原始运行目录和固定输入随本地工作区交付，在 Git 中独立忽略。 固定 PPM（本地验收归档） · 原始数据目录（本地验收归档）
 
 ~~~bash
 python3 benchmarks/summarize_final.py reports/runs/m7-x86 reports/runs/m7-arm64 \

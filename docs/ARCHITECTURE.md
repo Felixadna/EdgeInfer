@@ -41,7 +41,7 @@ flowchart LR
 
 ## 新增基线采集入口
 
-`scripts/run_baseline.py` 用固定 Git 对象构建原始引擎，另行构建 `benchmarks/baseline/resnet_probe.cpp`，从相同库采集 FP32 Forward、包含预处理及输出检查的端到端、模型加载和每进程峰值 RSS。后续 Profiler 挂到执行单节点的位置，内存规划在 Build 阶段工作，Kernel 通过原 Layer 路径调用。三者按里程碑接入。 [环境及运行方法](ENVIRONMENT.md)
+`scripts/run_baseline.py` 用固定 Git 对象构建原始引擎，另行构建 `benchmarks/baseline/resnet_probe.cpp`，从相同库采集 FP32 Forward、包含预处理及输出检查的端到端、模型加载和每进程峰值 RSS。后续 Profiler 挂到执行单节点的位置，内存规划在 Build 阶段工作，Kernel 通过原 Layer 路径调用。三者按里程碑接入。 [环境及运行方法](GITHUB_PUBLISH_GUIDE.md)
 
 
 ## 计算图改写

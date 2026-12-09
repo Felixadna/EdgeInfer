@@ -6,4 +6,4 @@
 
 两项大深度卷积在首轮整框架回归超过原绝对误差门限。分段累加修复后，固定尾部探针的最大绝对误差为 `1.07288e-6`，Release 和 Debug 的 NEON 全量回归各通过 380 项，卷积用例继续使用原门限。量化指令的支持与单次执行另见环境报告。
 
-[修复后实机尾部探针](runs/arm64-fixed-1/gemm-smoke.txt) · [修复后独立算子数据](runs/arm64-fixed-1/gemm-samples.csv) · [整框架回归](M4_ARM64_REGRESSION.md) · [实机指令能力](ARM64_ENVIRONMENT.md)
+修复后实机尾部探针（本地验收归档） · 修复后独立算子数据（本地验收归档） · [整框架回归](M4_ARM64_REGRESSION.md) · [实机指令能力](ARM64_ENVIRONMENT.md)
