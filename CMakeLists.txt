@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 project(kuiper_infer)
+include(GNUInstallDirs)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_STANDARD 17)
 include_directories(./include)
@@ -70,6 +71,12 @@ set(link_math_lib ${ARMADILLO_LIBRARIES} ${BLAS_LIBRARIES} ${LAPACK_LIBRARIES})
 
 add_library(kuiper SHARED ${DIR_DATA} ${DIR_PARSER} ${DIR_MATH} ${DIR_UTILS} ${DIR_RUNTIME} ${DIR_ABSTRACT_LAYER} ${DIR_BINOCULAR_LAYER} ${DIR_PARSER} )
 target_link_libraries(kuiper ${link_lib} ${link_math_lib} OpenMP::OpenMP_CXX)
+install(TARGETS kuiper
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/include/" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/edgeinfer")
+install(FILES LICENSE.md THIRD_PARTY_NOTICES.md DESTINATION "${CMAKE_INSTALL_DATADIR}/edgeinfer")
 
 target_include_directories(kuiper PUBLIC ${benchmark_INCLUDE_DIRS})
 target_include_directories(kuiper PUBLIC ${glog_INCLUDE_DIR})
