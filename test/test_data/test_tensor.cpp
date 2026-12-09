@@ -161,7 +161,9 @@ TEST(test_tensor, set_data) {
   using namespace kuiper_infer;
   Tensor<float> f2(3, 224, 224);
   arma::fcube cube1(224, 224, 3);
-  cube1.randn();
+  for (arma::uword index = 0; index < cube1.n_elem; ++index) {
+    cube1.at(index) = static_cast<float>(index % 257) - 128.0F;
+  }
   f2.set_data(cube1);
 
   ASSERT_TRUE(arma::approx_equal(f2.data(), cube1, "absdiff", 1e-4));
