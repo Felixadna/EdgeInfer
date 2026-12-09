@@ -1,6 +1,7 @@
 #include "utils/math/gemm.hpp"
 
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 
 #if (defined(__x86_64__) || defined(__i386__)) && (defined(__GNUC__) || defined(__clang__))
@@ -18,6 +19,9 @@
 
 namespace kuiper_infer::utils {
 namespace {
+
+// Limit the length of each FP32 accumulation chain before reducing partial sums.
+constexpr std::size_t kDepthChunk = 64;
 
 void Reference(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
                std::size_t depth) {
@@ -50,20 +54,25 @@ void Contiguous(const float* a, const float* b, float* c, std::size_t rows, std:
 void Blocked(const float* a, const float* b, float* c, std::size_t rows, std::size_t cols,
              std::size_t depth) {
   constexpr std::size_t kRowBlock = 128;
-  constexpr std::size_t kDepthBlock = 64;
   constexpr std::size_t kColBlock = 16;
   std::fill_n(c, rows * cols, 0.0F);
   for (std::size_t cb = 0; cb < cols; cb += kColBlock) {
     for (std::size_t rb = 0; rb < rows; rb += kRowBlock) {
-      for (std::size_t kb = 0; kb < depth; kb += kDepthBlock) {
+      const std::size_t block_rows = std::min(kRowBlock, rows - rb);
+      for (std::size_t kb = 0; kb < depth; kb += kDepthChunk) {
         for (std::size_t col = cb; col < std::min(cols, cb + kColBlock); ++col) {
-          auto* c_col = c + col * rows;
-          for (std::size_t k = kb; k < std::min(depth, kb + kDepthBlock); ++k) {
-            const auto* a_col = a + k * rows;
+          std::array<float, kRowBlock> partial{};
+          auto* c_col = c + col * rows + rb;
+          const std::size_t end = kb + std::min(kDepthChunk, depth - kb);
+          for (std::size_t k = kb; k < end; ++k) {
+            const auto* a_col = a + k * rows + rb;
             const float scale = b[col * depth + k];
-            for (std::size_t row = rb; row < std::min(rows, rb + kRowBlock); ++row) {
-              c_col[row] += a_col[row] * scale;
+            for (std::size_t row = 0; row < block_rows; ++row) {
+              partial[row] += a_col[row] * scale;
             }
+          }
+          for (std::size_t row = 0; row < block_rows; ++row) {
+            c_col[row] += partial[row];
           }
         }
       }
@@ -73,11 +82,11 @@ void Blocked(const float* a, const float* b, float* c, std::size_t rows, std::si
 
 [[maybe_unused]] float DotRow(const float* a_row, const float* b_col, std::size_t rows,
                               std::size_t depth) {
-  float result = 0.0F;
+  double result = 0.0;
   for (std::size_t k = 0; k < depth; ++k) {
-    result += a_row[k * rows] * b_col[k];
+    result += static_cast<double>(a_row[k * rows]) * b_col[k];
   }
-  return result;
+  return static_cast<float>(result);
 }
 
 #ifdef EDGEINFER_HAS_TARGET_AVX2
@@ -92,12 +101,21 @@ void Avx2(const float* a, const float* b, float* c, std::size_t rows, std::size_
     for (; rows - row >= kVector; row += kVector) {
       __m256 sums[kColTile] = {_mm256_setzero_ps(), _mm256_setzero_ps(),
                               _mm256_setzero_ps(), _mm256_setzero_ps()};
-      for (std::size_t k = 0; k < depth; ++k) {
-        const __m256 av = _mm256_loadu_ps(a + k * rows + row);
-        for (std::size_t j = 0; j < width; ++j) {
-          const __m256 bv = _mm256_set1_ps(b[(col + j) * depth + k]);
-          sums[j] = _mm256_fmadd_ps(av, bv, sums[j]);
+      for (std::size_t begin = 0; begin < depth;) {
+        const std::size_t end = begin + std::min(kDepthChunk, depth - begin);
+        __m256 partial[kColTile] = {_mm256_setzero_ps(), _mm256_setzero_ps(),
+                                   _mm256_setzero_ps(), _mm256_setzero_ps()};
+        for (std::size_t k = begin; k < end; ++k) {
+          const __m256 av = _mm256_loadu_ps(a + k * rows + row);
+          for (std::size_t j = 0; j < width; ++j) {
+            const __m256 bv = _mm256_set1_ps(b[(col + j) * depth + k]);
+            partial[j] = _mm256_fmadd_ps(av, bv, partial[j]);
+          }
         }
+        for (std::size_t j = 0; j < width; ++j) {
+          sums[j] = _mm256_add_ps(sums[j], partial[j]);
+        }
+        begin = end;
       }
       for (std::size_t j = 0; j < width; ++j) {
         _mm256_storeu_ps(c + (col + j) * rows + row, sums[j]);
@@ -117,8 +135,6 @@ void Neon(const float* a, const float* b, float* c, std::size_t rows, std::size_
           std::size_t depth) {
   constexpr std::size_t kVector = 4;
   constexpr std::size_t kColTile = 4;
-  // Keep long dot products from accumulating every FMA into a single FP32 sum.
-  constexpr std::size_t kDepthChunk = 64;
   for (std::size_t col = 0; col < cols; col += kColTile) {
     const auto width = std::min(kColTile, cols - col);
     std::size_t row = 0;
@@ -146,12 +162,7 @@ void Neon(const float* a, const float* b, float* c, std::size_t rows, std::size_
     }
     for (std::size_t j = 0; j < width; ++j) {
       for (std::size_t tail = row; tail < rows; ++tail) {
-        const float* weights = b + (col + j) * depth;
-        double sum = 0;
-        for (std::size_t k = 0; k < depth; ++k) {
-          sum += static_cast<double>(a[k * rows + tail]) * weights[k];
-        }
-        c[(col + j) * rows + tail] = static_cast<float>(sum);
+        c[(col + j) * rows + tail] = DotRow(a + tail, b + (col + j) * depth, rows, depth);
       }
     }
   }
