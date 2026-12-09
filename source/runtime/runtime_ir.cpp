@@ -257,6 +257,8 @@ void RuntimeGraph::InitGraphOperatorsInput(
 
     std::vector<int32_t> dims;
     const pnnx::Operator* producer = input->producer;
+    CHECK(producer != nullptr);
+    CHECK_EQ(producer->outputs.size(), 1U) << "Only one output per producer is supported";
 
     for (int32_t dim : input->shape) {
       dims.push_back(dim);
@@ -266,9 +268,6 @@ void RuntimeGraph::InitGraphOperatorsInput(
         std::make_shared<RuntimeOperandBase<T>>();
     runtime_operand->name = producer->name;
     runtime_operand->shapes = dims;
-    runtime_operator->input_operands.insert({producer->name, runtime_operand});
-    runtime_operator->input_operands_seq.push_back(runtime_operand);
-
     switch (input->type) {
       case 1: {
         runtime_operand->type = RuntimeDataType::kTypeFloat32;
@@ -282,6 +281,10 @@ void RuntimeGraph::InitGraphOperatorsInput(
         LOG(FATAL) << "Unknown input operand type: " << input->type;
       }
     }
+
+    // Repeated references to one operand share the binding but keep their input positions.
+    const auto binding = runtime_operator->input_operands.emplace(producer->name, runtime_operand);
+    runtime_operator->input_operands_seq.push_back(binding.first->second);
   }
 }
 
@@ -423,10 +426,10 @@ void RuntimeGraph::PropagateLayerOutputs(
 
 void RuntimeGraph::ReverseTopoSort() {
   // 构建拓扑顺序
+  int32_t current_forward_idx = 0;
   for (const auto& op : operators_) {
     // 根据输入节点构建拓扑排序
     if (op != nullptr && !op->has_forward) {
-      int32_t current_forward_idx = 0;
       this->ReverseTopoSortInternal(op, current_forward_idx);
     }
   }
@@ -446,6 +449,7 @@ void RuntimeGraph::ReverseTopoSort() {
     const auto& next_ops = op->output_operators;
     int32_t last_forward_index = -1;
     for (const auto& [_, next_op] : next_ops) {
+      CHECK_GT(next_op->start_time, op->start_time) << "Cycle in the runtime graph";
       if (next_op->start_time >= last_forward_index) {
         last_forward_index = next_op->start_time;
       }

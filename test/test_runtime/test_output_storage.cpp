@@ -10,6 +10,43 @@ namespace {
 using namespace kuiper_infer;
 constexpr char kNoWeights[] = "test/fixtures/no_weights.bin";
 
+TEST(test_output_storage, merge_waits_for_both_input_paths) {
+  for (auto mode : {OutputStorageMode::Independent, OutputStorageMode::Reuse}) {
+    RuntimeGraph graph("test/fixtures/multi_input_merge.param", kNoWeights);
+    graph.Build(mode);
+    auto left = std::make_shared<ftensor>(1, 2, 2);
+    auto right = std::make_shared<ftensor>(1, 2, 2);
+    left->Fill(2.0F);
+    right->Fill(3.0F);
+    graph.set_inputs("pnnx_input_0", {left});
+    graph.set_inputs("pnnx_input_1", {right});
+    const auto profile = graph.ForwardWithProfile();
+    ASSERT_EQ(profile.layers.size(), 4U);
+    EXPECT_EQ(profile.layers.back().name, "sum");
+    const auto outputs = graph.get_outputs("pnnx_output_0");
+    ASSERT_EQ(outputs.size(), 1U);
+    for (uint32_t i = 0; i < outputs.front()->size(); ++i) {
+      EXPECT_EQ(outputs.front()->index(i), 5.0F);
+    }
+  }
+}
+
+TEST(test_output_storage, shares_one_binding_across_repeated_input_positions) {
+  RuntimeGraph graph("test/fixtures/repeated_input.param", kNoWeights);
+  graph.Build();
+  auto input = std::make_shared<ftensor>(1, 2, 2);
+  for (uint32_t i = 0; i < input->size(); ++i) {
+    input->index(i) = static_cast<float>(i) - 2.0F;
+  }
+  graph.set_inputs("pnnx_input_0", {input});
+  graph.Forward();
+  const auto outputs = graph.get_outputs("pnnx_output_0");
+  ASSERT_EQ(outputs.size(), 1U);
+  for (uint32_t i = 0; i < input->size(); ++i) {
+    EXPECT_EQ(outputs.front()->index(i), 2.0F * input->index(i));
+  }
+}
+
 TEST(test_output_storage, reordered_branches_use_their_own_shapes) {
   RuntimeGraph graph("test/fixtures/branched_relu_pool.param", kNoWeights);
   graph.Build();
