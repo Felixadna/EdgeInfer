@@ -9,4 +9,6 @@
 
 在 x86 `33e69bd` 上，Release legacy 和 BLAS 各通过 380 项。额外运行的 AVX2 和 NEON 转分块回退分别暴露 2 项、3 项长累加卷积误差。复用 ARM 长累加修复的思路，`9f57680` 为 AVX2 和通用分块增加分段累加，并为 SIMD 尾部使用累加精度更高的实现。
 
+后续回归把 BatchNorm 测试中的随机样本矩估计改为按实际输入逐元素检查。M7 中两个架构的四个 FP32 卷积选项各通过 385 项，包括相反架构时的通用回退。 [最终回归](FINAL_TEST_REPORT.md)
+
 [ARM 原生实测](runs/arm64-native-1/) · [x86 首轮对照](runs/m4-x86-33e69bd/) · [两端回归与后端验证记录](M4_ARM64_REGRESSION.md)

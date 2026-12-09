@@ -42,3 +42,39 @@ flowchart LR
 ## 新增基线采集入口
 
 `scripts/run_baseline.py` 用固定 Git 对象构建原始引擎，另行构建 `benchmarks/baseline/resnet_probe.cpp`，从相同库采集 FP32 Forward、包含预处理及输出检查的端到端、模型加载和每进程峰值 RSS。后续 Profiler 挂到执行单节点的位置，内存规划在 Build 阶段工作，Kernel 通过原 Layer 路径调用。三者按里程碑接入。 [环境及运行方法](ENVIRONMENT.md)
+
+
+## 计算图改写
+
+~~~mermaid
+flowchart LR
+    accTitle: Conv and ReLU graph rewrite
+    accDescr: An exclusive FP32 convolution output can be fused when both shapes coincide. The fused node retains the ReLU output operand.
+    graph["Parsed graph"] --> rule{"Single consumer, static equal FP32 shape?"}
+    rule -->|Yes| fuse["Fused Conv2d writes the ReLU output operand"]
+    rule -->|No| preserve["Keep original Conv2d and ReLU"]
+    fuse --> plan["Rebuild topology and output plan"]
+    preserve --> plan
+~~~
+
+## 卷积与跨架构 Kernel Dispatch
+
+~~~mermaid
+flowchart LR
+    accTitle: CPU kernel dispatch on x86 and Arm
+    accDescr: Conv2d chooses FP32 GEMM while the optional Linear integer path has its own dispatch and retains an FP32 fallback.
+    conv["Conv2d"] --> patches["im2col or 1x1 view"]
+    weights["Packed weights per group"] --> gemm["FP32 GEMM dispatch"]
+    patches --> gemm
+    gemm --> blas["OpenBLAS on both architectures"]
+    gemm --> avx["x86 AVX2/FMA"]
+    gemm --> neon["ARM NEON"]
+    gemm --> portable["Legacy or portable blocked"]
+    linear["Linear"] --> quant{"INT8 enabled and eligible?"}
+    quant -->|No| float["Existing FP32 path"]
+    quant -->|Yes| dot["Signed INT8 dot and INT32 accumulation"]
+    dot --> simd["AVX2 or ARM DOTPROD with scalar fallback"]
+    simd --> bias["Rescale and add FP32 bias"]
+~~~
+
+FP32 向量核与整数点积独立选择。打包 BLAS 使用组内权重，避免对每个输出通道单独调用矩阵乘法。图融合描述的是拓扑变化，融合后的 Conv2d 仍使用同一组 CPU 后端。 [卷积源码](../source/layer/details/convolution.cpp) · [图规则](../source/runtime/graph_optimization.cpp) · [整数核](../source/utils/math/int8_linear.cpp)

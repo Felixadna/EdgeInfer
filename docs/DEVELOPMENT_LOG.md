@@ -20,3 +20,11 @@
 - M2 按原始模型节点身份绑定输出，根据实际执行顺序计算缓冲区最后使用点。双分支图正确返回两路结果。独立与复用模式通过全量回归和五轮对照，ResNet18 在两种输入下的完整输出一致。 [存储规划实测](../reports/M2_OUTPUT_STORAGE.md)
 - M3 对照朴素、连续访问、分块、AVX2/FMA 和 OpenBLAS 的同形状 GEMM。在实际 Conv2d 中加入组内权重矩阵和可选后端，修复分组 1×1 的输入偏移。根据峰值 RSS 去除重复权重缓存，重新验证全量测试和三轮推理。 [卷积实测](../reports/M3_CONVOLUTION_KERNELS.md)
 - M4 在 AArch64 交叉编译产物中验证 NEON 和 FP32 尾部。在关闭本机构建指令的 x86-64 路径复现并修复标量 Softmax 归一化和激活数值问题，重新通过 380 项回归。原生 ARM64 验收待设备。 [兼容性记录](../reports/M4_ARM64_COMPATIBILITY.md)
+
+
+## M6 和 M7 工程验收（2026-12-09）
+
+- 加入 INT8 Linear 的逐通道权重打包、动态激活量化及 AVX2、DOTPROD、标量路径。修复输出自动分配的特征与列顺序，两端各通过 385 项。
+- 固定回归权重出现预测坍缩，保留原始回归并补测上游演示权重。两端使用相同 50 张带标签图，FP32 与 INT8 的 Top-1 预测一致 49 张，Top-5 正确数均为 45 张。
+- 从独立 Release 源码快照比较累计优化路径，验证 C++ 共享库安装及调用。工程审计为上游 PNNX 参数的标量成员加上默认初始化。 [M6 量化](../reports/M6_INT8_QUANTIZATION.md) · [M7 性能](../reports/FINAL_BENCHMARK.md) · [M7 回归](../reports/FINAL_TEST_REPORT.md)
+- 用对象生命周期修复测试夹具泄漏。ARM64 单独定位到 OpenMP 退出时的资源分配，在测试入口启用经 CMake 探测的清理函数。最终两端开启泄漏检测的 ASan 与 UBSan 各通过 385 项。 [诊断与最终证据](../reports/FINAL_TEST_REPORT.md)
