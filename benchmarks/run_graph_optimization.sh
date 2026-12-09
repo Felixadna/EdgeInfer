@@ -9,6 +9,8 @@ jobs=${5:-4}
 
 export LC_ALL=C GLOG_logtostderr=1
 export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 OMP_DYNAMIC=FALSE OPENBLAS_NUM_THREADS=1
+unset EDGEINFER_LINEAR_KERNEL EDGEINFER_PROBE_GRAPH_OPT
+export EDGEINFER_PROBE_OUTPUT_STORAGE=reuse
 mkdir -p "$out"
 cd "$src"
 
@@ -16,12 +18,15 @@ cmake -S . -B "$out/build" -DCMAKE_BUILD_TYPE=Release -DDEVELOPMENT=ON -DBUILD_D
   -DBLA_VENDOR=OpenBLAS > "$out/configure.log" 2>&1
 cmake --build "$out/build" --parallel "$jobs" > "$out/build.log" 2>&1
 
+test_failed=0
 for backend in legacy blas; do
   test_rc=0
   EDGEINFER_CONV_KERNEL="$backend" "$out/build/test/test_kuiper" \
     "--gtest_output=xml:$out/$backend.xml" > "$out/$backend.log" 2>&1 || test_rc=$?
   printf '%s\n' "$test_rc" > "$out/$backend.exit"
+  if (( test_rc != 0 )); then test_failed=1; fi
 done
+if (( test_failed != 0 )); then exit "$test_failed"; fi
 
 cmake -S benchmarks/baseline -B "$out/probe" -DUPSTREAM_ROOT="$src" \
   -DCMAKE_BUILD_TYPE=Release -DEDGEINFER_RUNTIME_PROFILE=ON > "$out/probe-configure.log" 2>&1
