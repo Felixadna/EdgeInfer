@@ -50,7 +50,7 @@ flowchart LR
 flowchart LR
     accTitle: Conv and ReLU graph rewrite
     accDescr: An exclusive FP32 convolution output can be fused when both shapes coincide. The fused node retains the ReLU output operand.
-    graph["Parsed graph"] --> rule{"Single consumer, static equal FP32 shape?"}
+    parsedGraph["Parsed graph"] --> rule{"Single consumer, static equal FP32 shape?"}
     rule -->|Yes| fuse["Fused Conv2d writes the ReLU output operand"]
     rule -->|No| preserve["Keep original Conv2d and ReLU"]
     fuse --> plan["Rebuild topology and output plan"]
